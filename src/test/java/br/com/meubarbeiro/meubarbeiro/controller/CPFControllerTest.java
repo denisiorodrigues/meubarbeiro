@@ -1,4 +1,4 @@
-package br.com.meubarbeiro.meubarbeiro.restController;
+package br.com.meubarbeiro.meubarbeiro.controller;
 
 import br.com.meubarbeiro.meubarbeiro.business.CPFBusiness;
 import org.junit.jupiter.api.BeforeEach;
