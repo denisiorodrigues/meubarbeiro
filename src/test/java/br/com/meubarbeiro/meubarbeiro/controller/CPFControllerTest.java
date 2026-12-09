@@ -1,6 +1,6 @@
 package br.com.meubarbeiro.meubarbeiro.controller;
 
-import br.com.meubarbeiro.meubarbeiro.business.CPFBusiness;
+import br.com.meubarbeiro.meubarbeiro.service.CPFBusiness;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

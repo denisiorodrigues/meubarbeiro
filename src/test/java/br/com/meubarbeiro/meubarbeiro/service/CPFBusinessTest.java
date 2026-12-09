@@ -1,4 +1,4 @@
-package br.com.meubarbeiro.meubarbeiro.business;
+package br.com.meubarbeiro.meubarbeiro.service;
 
 import org.junit.jupiter.api.Test;
 

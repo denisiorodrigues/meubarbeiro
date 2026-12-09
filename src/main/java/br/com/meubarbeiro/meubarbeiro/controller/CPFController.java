@@ -1,6 +1,6 @@
 package br.com.meubarbeiro.meubarbeiro.controller;
 
-import br.com.meubarbeiro.meubarbeiro.business.CPFBusiness;
+import br.com.meubarbeiro.meubarbeiro.service.CPFBusiness;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestBody;
    import org.springframework.web.bind.annotation.RestController;

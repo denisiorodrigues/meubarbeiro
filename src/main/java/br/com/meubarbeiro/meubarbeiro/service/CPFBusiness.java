@@ -1,9 +1,7 @@
-package br.com.meubarbeiro.meubarbeiro.business;
+package br.com.meubarbeiro.meubarbeiro.service;
 
 import org.jspecify.annotations.NonNull;
 import org.springframework.stereotype.Service;
-
-import java.util.concurrent.ThreadLocalRandom;
 
 @Service
 public class CPFBusiness {
