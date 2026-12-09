@@ -1,0 +1,260 @@
+# Gestão do Projeto: Barbearia API
+
+Documento vivo de escopo, decisões e acompanhamento. Atualize-o sempre que uma decisão mudar.
+
+**Responsável:** você
+**Início:** dezembro/2026
+**Situação atual:** Planejamento
+
+---
+
+## 1. Objetivo
+
+Construir uma API REST em Spring Boot para uma rede de barbearias. O sistema permite que clientes agendem horários em qualquer unidade, que barbeiros acompanhem sua agenda e que gestores administrem sua unidade ou a rede inteira.
+
+Objetivo secundário: aprender Spring Boot, Spring Data JPA, Spring Security e boas práticas de API REST desenvolvendo o projeto do zero.
+
+---
+
+## 2. Escopo
+
+### Dentro do MVP
+
+- Gestão de unidades
+- Gestão de barbeiros por unidade
+- Catálogo de serviços por unidade
+- Expediente semanal e bloqueios de agenda
+- Consulta de horários disponíveis
+- Criação, cancelamento e listagem de agendamentos
+- Mudança de status do agendamento
+- Controle de acesso por perfil
+- Tratamento padronizado de erros e validação de entrada
+- Testes automatizados das regras de negócio
+
+### Fora do MVP
+
+- Pagamento online
+- Notificações por email ou WhatsApp
+- Avaliações de clientes
+- Controle de estoque e produtos
+- Frontend (web ou mobile)
+- Programa de fidelidade
+
+---
+
+## 3. Atores e permissões
+
+| Perfil | Descrição | Pode fazer | Não pode fazer |
+|---|---|---|---|
+| **Cliente** | Pessoa que agenda serviços | Ver unidades, serviços e horários livres; agendar; cancelar os próprios agendamentos; ver o próprio histórico | Ver agenda de outros clientes; alterar preços |
+| **Barbeiro** | Profissional que atende | Ver a própria agenda; definir expediente e bloqueios; marcar agendamento como concluído ou não compareceu | Gerenciar outros barbeiros; alterar serviços |
+| **Gerente de unidade** | Responsável por uma unidade | Gerenciar barbeiros, serviços e expediente da própria unidade; ver agendamentos da unidade | Acessar outras unidades |
+| **Administrador da rede** | Dono ou diretor da rede | Gerenciar unidades e gerentes; visão consolidada de todas as unidades | — |
+
+Observação: "Gerente de unidade" e "Administrador da rede" são papéis de autorização. Na fase de segurança, cada um terá regras próprias.
+
+---
+
+## 4. Entidades
+
+| Entidade | Campos principais | Observações |
+|---|---|---|
+| **Unidade** | id, nome, logradouro, número, bairro, cidade, UF, CEP, telefone, ativa | Raiz da estrutura de dados. Quase tudo pertence a uma unidade. |
+| **Usuario** | id, nome, email, telefone, senha (hash), papel, unidade (opcional) | Papéis: `CLIENTE`, `BARBEIRO`, `GERENTE_UNIDADE`, `ADMIN_REDE`. `unidade` é obrigatória só para `GERENTE_UNIDADE`. |
+| **Barbeiro** | id, usuario (1:1), unidade, biografia, ativo | Perfil profissional de um usuário com papel `BARBEIRO`. |
+| **Servico** | id, unidade, nome, descrição, duração (minutos), preço, ativo | Cada unidade tem seu próprio catálogo e preços. |
+| **Expediente** | id, barbeiro, dia da semana, hora de início, hora de fim | Define quando o barbeiro atende. Pode haver mais de um bloco por dia. |
+| **Bloqueio** | id, barbeiro, início, fim, motivo | Folgas, férias e compromissos pontuais. |
+| **Agendamento** | id, cliente, barbeiro, unidade, serviço, início, fim, status, preço cobrado, observação, criado em | `unidade` é gravada no momento da criação para facilitar relatórios. Status: `AGENDADO`, `CONCLUIDO`, `CANCELADO`, `NAO_COMPARECEU`. |
+
+### Relacionamentos
+
+```
+Unidade 1 ── N Barbeiro
+Unidade 1 ── N Servico
+Unidade 1 ── N Usuario (apenas gerentes)
+Barbeiro 1 ── N Expediente
+Barbeiro 1 ── N Bloqueio
+Barbeiro 1 ── N Agendamento
+Servico  1 ── N Agendamento
+Usuario(cliente) 1 ── N Agendamento
+```
+
+---
+
+## 5. Regras de negócio
+
+### Agendamento
+
+- RN01: um barbeiro não pode ter dois agendamentos com horários sobrepostos.
+- RN02: o horário final é calculado a partir da duração do serviço.
+- RN03: o agendamento só pode ser criado dentro do expediente do barbeiro.
+- RN04: o agendamento não pode cair em um bloqueio do barbeiro.
+- RN05: o cliente só cancela os próprios agendamentos, com antecedência mínima configurável por unidade (padrão: 2 horas).
+- RN06: o preço é copiado do serviço para o agendamento na criação. Mudanças futuras de preço não alteram o histórico.
+- RN07: transições de status inválidas são rejeitadas (ex.: concluir um agendamento cancelado).
+- RN08: a unidade do agendamento é a unidade do barbeiro no momento da criação.
+
+### Unidades e equipe
+
+- RN09: um barbeiro pertence a uma única unidade por vez.
+- RN10: um serviço pertence a uma única unidade. Serviços iguais em unidades diferentes são cadastros separados.
+- RN11: ao desativar um barbeiro, agendamentos futuros precisam ser tratados antes (cancelados ou remanejados).
+- RN12: não é possível desativar uma unidade que tenha agendamentos futuros em aberto.
+
+### Acesso
+
+- RN13: gerente de unidade só acessa dados da própria unidade.
+- RN14: administrador da rede acessa todas as unidades.
+- RN15: cliente só vê os próprios agendamentos.
+
+---
+
+## 6. Decisões
+
+| # | Decisão | Justificativa | Situação |
+|---|---|---|---|
+| D01 | Suporte a múltiplas unidades desde o início | Evita refatoração grande depois | **Confirmada** |
+| D02 | Código em inglês, documentação e mensagens ao usuário em português | Padrão comum em projetos Java; facilita o uso com bibliotecas | **Confirmada**  |
+| D03 | Java 25 e Spring Boot 4.x | Versões LTS e atuais; confirmar no start.spring.io na Fase 0 | **Confirmada** |
+| D04 | Gradle com Kotlin DSL | Padrão atual do ecossistema Spring | Substituída por D15 |
+| D05 | PostgreSQL como banco principal, com Docker | Mais próximo de produção que H2 | **Confirmada**  |
+| D06 | Segurança (JWT) na Fase 5, não no início | Permite focar primeiro no domínio e na API | **Confirmada**  |
+| D07 | Serviços cadastrados por unidade | Preços e durações podem variar entre unidades | Assumida |
+| D08 | Cliente precisa de conta para agendar | Simplifica histórico e cancelamento | Assumida, pode mudar |
+| D09 | Barbeiro vinculado a uma unidade por vez | Simplifica agenda e relatórios no MVP | Assumida, pode mudar |
+| D10 | Cancelamento com antecedência mínima de 2 horas | Regra comum no setor; configurável | Assumida |
+| D11 | Arquitetura em camadas (`controller`, `service`, `repository`, `entity`, `dto`, `mapper`, `exception`, `config`) | Padrão mais comum em vagas e projetos Spring Boot; fácil de aprender | **Confirmada** |
+| D12 | Flyway para migrações do banco | Versiona o esquema junto com o código; padrão de mercado | Assumida |
+| D13 | DTOs como `record` e entidades nunca expostas na API | Separa contrato da API do modelo de dados | **Confirmada**  |
+| D14 | Pacote base `br.com.meubarbeiro` | Nome do produto; pacotes Java não aceitam espaço | Substituída por D16 |
+| D15 | Gradle com Groovy DSL (`build.gradle`) | É o que o projeto usa hoje; migrar para Kotlin DSL fica como opção futura | **Confirmada** |
+| D16 | Pacote base `br.com.meubarbeiro.meubarbeiro` | É o pacote real do código (`group` + nome do módulo do Spring Initializr) | **Confirmada** |
+
+Ao mudar uma decisão, mantenha a linha e marque a nova como D-número seguinte, sem apagar o histórico.
+
+---
+
+## 7. Roadmap
+
+| Fase | Entrega | Critério de conclusão |
+|---|---|---|
+| **Fase 0: Preparação** | Projeto Gradle criado, Docker com PostgreSQL, primeira aplicação subindo, README e este documento | `./gradlew bootRun` sobe sem erro e conecta ao banco |
+| **Fase 1: Unidades e equipe** | Entidades Unidade, Usuario, Barbeiro; CRUD completo | Endpoints testados e documentados |
+| **Fase 2: Catálogo e expediente** | Serviço, Expediente e Bloqueio; CRUD e consulta de horários livres | Horários livres calculados corretamente em testes |
+| **Fase 3: Agendamentos** | Criar, cancelar, listar e mudar status; regras RN01 a RN08 | Todas as regras de negócio cobertas por testes |
+| **Fase 4: Qualidade** | Tratamento global de erros, validação, paginação, testes de integração | Cobertura das regras críticas e respostas de erro padronizadas |
+| **Fase 5: Segurança** | Spring Security, JWT, autorização por perfil e por unidade | Regras RN13 a RN15 verificadas em testes |
+| **Fase 6: Melhorias** | Notificações, relatórios, avaliações (opcional) | Decidido ao final da Fase 5 |
+
+---
+
+## 8. Backlog de histórias
+
+Formato: **Como** [ator], **quero** [ação], **para** [benefício].
+
+| ID | História | Fase | Prioridade | Situação |
+|---|---|---|---|---|
+| HU01 | Como administrador da rede, quero cadastrar unidades, para expandir a rede | 1 | Alta | Pendente |
+| HU02 | Como administrador da rede, quero cadastrar gerentes para cada unidade, para delegar a gestão | 1 | Alta | Pendente |
+| HU03 | Como gerente, quero cadastrar barbeiros na minha unidade, para montar a equipe | 1 | Alta | Pendente |
+| HU04 | Como gerente, quero cadastrar serviços com duração e preço, para oferecer o catálogo | 2 | Alta | Pendente |
+| HU05 | Como barbeiro, quero definir meu expediente semanal, para que os clientes saibam quando posso atender | 2 | Alta | Pendente |
+| HU06 | Como barbeiro, quero registrar folgas e bloqueios, para não receber agendamentos nesses períodos | 2 | Média | Pendente |
+| HU07 | Como cliente, quero ver os horários livres de um barbeiro para um serviço, para escolher um horário | 2 | Alta | Pendente |
+| HU08 | Como cliente, quero agendar um serviço, para garantir meu horário | 3 | Alta | Pendente |
+| HU09 | Como cliente, quero cancelar meu agendamento com antecedência, para liberar o horário | 3 | Alta | Pendente |
+| HU10 | Como cliente, quero ver meu histórico de agendamentos, para acompanhar meus atendimentos | 3 | Média | Pendente |
+| HU11 | Como barbeiro, quero marcar um atendimento como concluído ou não comparecido, para manter o histórico correto | 3 | Alta | Pendente |
+| HU12 | Como gerente, quero ver a agenda da unidade por dia, para organizar a operação | 3 | Média | Pendente |
+| HU13 | Como administrador, quero ver um resumo consolidado de todas as unidades, para acompanhar a rede | 6 | Baixa | Pendente |
+
+### Convenção de branches
+
+Padrão, alinhado aos tipos do Conventional Commits e à decisão D02 (código em inglês):
+
+```
+<tipo>/<id-da-história>-<descrição-curta-em-inglês>
+```
+
+- **Tipo:** `feat`, `fix`, `test`, `refactor`, `build`, `docs` ou `chore`.
+- **ID:** `hu01`, `hu02` etc., em minúsculas, para ligar a branch ao backlog.
+- **Descrição:** de 2 a 4 palavras, em minúsculas, separadas por hífen, sem acento e sem espaço.
+- Uma branch por história. Se a história for grande, divida (ex.: `feat/hu08-create-appointment-validation`).
+
+| História | Branch |
+|---|---|
+| HU01 | `feat/hu01-register-units` |
+| HU02 | `feat/hu02-register-unit-managers` |
+| HU03 | `feat/hu03-register-barbers` |
+| HU04 | `feat/hu04-register-services` |
+| HU05 | `feat/hu05-barber-work-schedule` |
+| HU06 | `feat/hu06-barber-time-off` |
+| HU07 | `feat/hu07-available-slots` |
+| HU08 | `feat/hu08-create-appointment` |
+| HU09 | `feat/hu09-cancel-appointment` |
+| HU10 | `feat/hu10-appointment-history` |
+| HU11 | `feat/hu11-appointment-status-update` |
+| HU12 | `feat/hu12-unit-daily-schedule` |
+| HU13 | `feat/hu13-network-summary` |
+
+Branches que não são história:
+
+- `build/hu00-postgres-docker`: Fase 0 (Docker com PostgreSQL)
+- `feat/error-handling`: Fase 4
+- `feat/security-jwt`: Fase 5
+- `fix/hu08-overlapping-appointments`: correção de bug ligado a uma história
+- `test/hu08-rn01-overlap-cases`: testes de uma regra de negócio específica
+- `docs/update-backlog`: ajustes só na documentação
+
+Fluxo:
+
+1. Crie a branch a partir da `main` atualizada: `git switch -c feat/hu01-register-units`.
+2. Ao terminar, abra o PR com o título no formato `feat: HU01 cadastrar unidades`.
+3. Depois do merge, marque a história como concluída no backlog e apague a branch.
+
+---
+
+## 9. Definição de pronto
+
+Uma funcionalidade está pronta quando:
+
+- [ ] O código compila e os testes passam
+- [ ] As regras de negócio relacionadas têm testes
+- [ ] Erros retornam o formato padronizado de resposta
+- [ ] Os endpoints estão documentados (OpenAPI/Swagger, quando configurado)
+- [ ] Os dados de exemplo ou migrações estão atualizados
+- [ ] Este documento foi atualizado (status do backlog e decisões, se houver)
+
+---
+
+## 10. Riscos
+
+| Risco | Impacto | Probabilidade | Mitigação |
+|---|---|---|---|
+| Escopo crescer antes do MVP ficar pronto | Alto | Alta | Manter a seção 2 como referência; itens novos vão para a Fase 6 |
+| Curva de aprendizado de Spring Security | Médio | Alta | Deixar para a Fase 5, depois do domínio estar sólido |
+| Regras de conflito de horário com erros sutis | Alto | Média | Testes específicos para RN01 e RN02, incluindo casos de borda |
+| Mudanças de versão do Spring Boot durante o projeto | Baixo | Média | Fixar a versão no `build.gradle` e atualizar em etapas |
+
+---
+
+## 11. Glossário
+
+- **Unidade**: uma loja física da barbearia.
+- **Expediente**: horário em que um barbeiro está disponível para atender.
+- **Bloqueio**: período em que um barbeiro não atende, por qualquer motivo.
+- **Agendamento**: reserva de um serviço com um barbeiro em um horário.
+- **Slot**: intervalo de tempo disponível para um agendamento.
+
+---
+
+## 12. Histórico de alterações
+
+| Data | Alteração |
+|---|---|
+| 09/12/2026 | Criação do documento. Escopo com múltiplas unidades, atores, entidades, regras e roadmap. |
+| 09/12/2026 | Adotada arquitetura em camadas (D11), Flyway (D12) e DTOs como record (D13). Estrutura de pastas detalhada no README. |
+| 09/12/2026 | Pacote base definido como `br.com.meubarbeiro` (D14). |
+| 09/12/2026 | Java 25 aplicado no `build.gradle` (D03, antes configurado como 27). Gradle com Groovy DSL (D15, substitui D04) e pacote base `br.com.meubarbeiro.meubarbeiro` (D16, substitui D14), alinhando o documento ao código. |
+| 09/12/2026 | Adicionada a convenção de nomes de branches e as branches sugeridas para HU01 a HU13 (seção 8). |
