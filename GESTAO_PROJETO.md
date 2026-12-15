@@ -4,8 +4,8 @@ Documento vivo de escopo, decisões e acompanhamento. Atualize-o sempre que uma 
 
 **Responsável:** você
 **Início:** dezembro/2026
-**Situação atual:** Planejamento
-
+**Situação atual:** Fase 0 (Preparação) em andamento
+ 
 ---
 
 ## 1. Objetivo
@@ -13,7 +13,7 @@ Documento vivo de escopo, decisões e acompanhamento. Atualize-o sempre que uma 
 Construir uma API REST em Spring Boot para uma rede de barbearias. O sistema permite que clientes agendem horários em qualquer unidade, que barbeiros acompanhem sua agenda e que gestores administrem sua unidade ou a rede inteira.
 
 Objetivo secundário: aprender Spring Boot, Spring Data JPA, Spring Security e boas práticas de API REST desenvolvendo o projeto do zero.
-
+ 
 ---
 
 ## 2. Escopo
@@ -52,7 +52,7 @@ Objetivo secundário: aprender Spring Boot, Spring Data JPA, Spring Security e b
 | **Administrador da rede** | Dono ou diretor da rede | Gerenciar unidades e gerentes; visão consolidada de todas as unidades | — |
 
 Observação: "Gerente de unidade" e "Administrador da rede" são papéis de autorização. Na fase de segurança, cada um terá regras próprias.
-
+ 
 ---
 
 ## 4. Entidades
@@ -79,7 +79,7 @@ Barbeiro 1 ── N Agendamento
 Servico  1 ── N Agendamento
 Usuario(cliente) 1 ── N Agendamento
 ```
-
+ 
 ---
 
 ## 5. Regras de negócio
@@ -130,9 +130,13 @@ Usuario(cliente) 1 ── N Agendamento
 | D14 | Pacote base `br.com.meubarbeiro` | Nome do produto; pacotes Java não aceitam espaço | Substituída por D16 |
 | D15 | Gradle com Groovy DSL (`build.gradle`) | É o que o projeto usa hoje; migrar para Kotlin DSL fica como opção futura | **Confirmada** |
 | D16 | Pacote base `br.com.meubarbeiro.meubarbeiro` | É o pacote real do código (`group` + nome do módulo do Spring Initializr) | **Confirmada** |
+| D17 | `ddl-auto: create-drop` na Fase 0 e início da Fase 1; Flyway (D12) com `ddl-auto: validate` ao fechar a Fase 1 | Aprender o mapeamento JPA primeiro e depois entender na prática por que migrações existem | Assumida |
+| D18 | GitHub Flow: `main` protegida por ruleset, mudanças só por Pull Request com squash merge | Fluxo mais usado hoje; mantém o histórico limpo | Assumida |
+| D19 | Configuração em `application.yml` (comum) + `application-{perfil}.yml`, com `dev` como perfil padrão | Separa configurações por ambiente; padrão de mercado | Assumida |
+| D20 | PostgreSQL 18 via `docker-compose.yml`, credenciais por variável de ambiente com padrão local | Ambiente reproduzível sem senha fixa no código de produção | Assumida |
 
 Ao mudar uma decisão, mantenha a linha e marque a nova como D-número seguinte, sem apagar o histórico.
-
+ 
 ---
 
 ## 7. Roadmap
@@ -146,6 +150,20 @@ Ao mudar uma decisão, mantenha a linha e marque a nova como D-número seguinte,
 | **Fase 4: Qualidade** | Tratamento global de erros, validação, paginação, testes de integração | Cobertura das regras críticas e respostas de erro padronizadas |
 | **Fase 5: Segurança** | Spring Security, JWT, autorização por perfil e por unidade | Regras RN13 a RN15 verificadas em testes |
 | **Fase 6: Melhorias** | Notificações, relatórios, avaliações (opcional) | Decidido ao final da Fase 5 |
+
+### Fase 0: tarefas
+
+Branch: `build/hu00-postgres-docker`
+
+- [x] Projeto criado no Spring Initializr com Gradle (Groovy), Java 25 e pacote `br.com.meubarbeiro.meubarbeiro`
+- [ ] Repositório no GitHub com a `main` protegida (ruleset exigindo PR)
+- [ ] Dependências: Spring Web, Spring Data JPA, Validation, PostgreSQL Driver
+- [ ] `docker-compose.yml` com PostgreSQL 18
+- [ ] `application.yml` e `application-dev.yml` (trocar o `application.properties` gerado)
+- [ ] Criar as pastas das camadas (seção "Estrutura do projeto" do README)
+- [ ] `docker compose up -d` e `./gradlew bootRun` sobem sem erro e a aplicação conecta ao banco
+- [ ] README e este documento versionados no repositório
+- [ ] PR aberto, revisado e mesclado na `main`
 
 ---
 
@@ -236,7 +254,7 @@ Uma funcionalidade está pronta quando:
 | Curva de aprendizado de Spring Security | Médio | Alta | Deixar para a Fase 5, depois do domínio estar sólido |
 | Regras de conflito de horário com erros sutis | Alto | Média | Testes específicos para RN01 e RN02, incluindo casos de borda |
 | Mudanças de versão do Spring Boot durante o projeto | Baixo | Média | Fixar a versão no `build.gradle` e atualizar em etapas |
-
+ 
 ---
 
 ## 11. Glossário
@@ -258,3 +276,5 @@ Uma funcionalidade está pronta quando:
 | 09/12/2026 | Pacote base definido como `br.com.meubarbeiro` (D14). |
 | 09/12/2026 | Java 25 aplicado no `build.gradle` (D03, antes configurado como 27). Gradle com Groovy DSL (D15, substitui D04) e pacote base `br.com.meubarbeiro.meubarbeiro` (D16, substitui D14), alinhando o documento ao código. |
 | 09/12/2026 | Adicionada a convenção de nomes de branches e as branches sugeridas para HU01 a HU13 (seção 8). |
+| 09/12/2026 | Início da Fase 0. Decisões D17 a D20 (ddl-auto inicial, GitHub Flow, perfis de configuração, PostgreSQL via Docker) e checklist da Fase 0 na seção 7. |
+ 

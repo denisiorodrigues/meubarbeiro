@@ -1,8 +1,8 @@
-# Barbearia API
+# Meu Barbeiro API
 
 API REST para gestão de uma rede de barbearias com múltiplas unidades: unidades, equipe, serviços, expediente e agendamentos.
 
-> **Status:** em planejamento. Veja [GESTAO_PROJETO.md](GESTAO_PROJETO.md) para escopo, roadmap e backlog.
+> **Status:** Fase 0 (preparação) em andamento. Veja [GESTAO_PROJETO.md](GESTAO_PROJETO.md) para escopo, roadmap e backlog.
 
 ## Funcionalidades previstas
 
@@ -18,45 +18,62 @@ API REST para gestão de uma rede de barbearias com múltiplas unidades: unidade
 
 - Java 25 (LTS)
 - Spring Boot 4.x
-- Gradle (Kotlin DSL)
+- Gradle (Groovy DSL, `build.gradle`)
 - Spring Web MVC, Spring Data JPA e Bean Validation
-- PostgreSQL com migrações Flyway
+- PostgreSQL 18 (Docker), com migrações Flyway a partir da Fase 1
 - Springdoc OpenAPI (Swagger)
 - JUnit 5 e Testcontainers
-- Spring Security com JWT (fase final)
+- Spring Security com JWT (Fase 5)
 
 ## Pré-requisitos
 
 - JDK 25
-- Docker (para executar o PostgreSQL localmente)
+- Docker com Docker Compose
 
 ## Como executar
 
-Os comandos abaixo valem após a criação do projeto (Fase 0):
-
 ```bash
-# subir o banco local
+# 1. subir o banco local
 docker compose up -d
 
-# executar a aplicação
+# 2. executar a aplicação (perfil dev é o padrão)
 ./gradlew bootRun
 
-# executar os testes
+# 3. executar os testes
 ./gradlew test
+
+# parar o banco (os dados ficam no volume)
+docker compose down
+
+# parar o banco e apagar os dados
+docker compose down -v
 ```
+
+No Windows, use `gradlew.bat` no lugar de `./gradlew`.
+
+### Variáveis de ambiente
+
+Os valores padrão servem para desenvolvimento local. Para trocar, defina as variáveis antes de subir o banco e a aplicação:
+
+| Variável | Padrão | Uso |
+|---|---|---|
+| `DB_NAME` | `meubarbeiro` | Nome do banco |
+| `DB_USERNAME` | `meubarbeiro` | Usuário do banco |
+| `DB_PASSWORD` | `meubarbeiro` | Senha do banco |
+| `DB_PORT` | `5432` | Porta exposta na sua máquina |
 
 ## Estrutura do projeto
 
 Arquitetura em camadas (controller → service → repository), o padrão mais usado em APIs Spring Boot no mercado.
 
 - **Group:** `br.com.meubarbeiro`
-- **Artifact:** `barbearia-api`
-- **Pacote base:** `br.com.meubarbeiro`
+- **Artifact:** `meubarbeiro`
+- **Pacote base:** `br.com.meubarbeiro.meubarbeiro`
 
 ```
-barbearia-api/
-├── build.gradle.kts
-├── settings.gradle.kts
+meubarbeiro/
+├── build.gradle
+├── settings.gradle
 ├── gradlew / gradlew.bat
 ├── gradle/wrapper/
 ├── docker-compose.yml
@@ -64,8 +81,8 @@ barbearia-api/
 ├── GESTAO_PROJETO.md
 └── src/
     ├── main/
-    │   ├── java/br/com/meubarbeiro/
-    │   │   ├── BarbeariaApiApplication.java
+    │   ├── java/br/com/meubarbeiro/meubarbeiro/
+    │   │   ├── MeubarbeiroApplication.java
     │   │   ├── config/          # configurações (segurança, OpenAPI, CORS, Jackson)
     │   │   ├── controller/      # endpoints REST (@RestController)
     │   │   ├── service/         # regras de negócio (@Service)
@@ -84,7 +101,7 @@ barbearia-api/
     │       ├── application-test.yml
     │       └── db/migration/    # scripts Flyway (V1__create_units.sql ...)
     └── test/
-        └── java/br/com/meubarbeiro/
+        └── java/br/com/meubarbeiro/meubarbeiro/
             ├── controller/      # testes de API (@WebMvcTest)
             ├── service/         # testes unitários das regras de negócio
             └── repository/      # testes com banco real (Testcontainers)
@@ -119,9 +136,11 @@ exception/ResourceNotFoundException.java
 
 - **Código** (classes, métodos, campos, endpoints): inglês.
 - **Documentação, mensagens de erro e textos para o usuário**: português.
-- Commits seguem o padrão [Conventional Commits](https://www.conventionalcommits.org/pt-br/).
-- Datas e horas sempre em UTC na persistência e na API, com fuso `America/Fortaleza` tratado na apresentação.
+- **Commits:** [Conventional Commits](https://www.conventionalcommits.org/pt-br/), por exemplo `feat(unit): cria entidade Unit`.
+- **Branches:** `<tipo>/<id-da-história>-<descrição-em-inglês>`, por exemplo `feat/hu01-register-units`. Lista completa na seção 8 do [GESTAO_PROJETO.md](GESTAO_PROJETO.md).
+- **Fluxo:** a `main` é protegida e só recebe mudanças por Pull Request.
+- **Datas e horas:** sempre em UTC na persistência e na API, com fuso `America/Fortaleza` tratado na apresentação.
 
 ## Documentação
 
-  - [GESTAO_PROJETO.md](GESTAO_PROJETO.md): escopo, atores, entidades, regras de negócio, decisões, roadmap e backlog.
+- [GESTAO_PROJETO.md](GESTAO_PROJETO.md): escopo, atores, entidades, regras de negócio, decisões, roadmap, backlog e convenção de branches.
