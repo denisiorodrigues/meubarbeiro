@@ -2,7 +2,7 @@
 
 API REST para gestão de uma rede de barbearias com múltiplas unidades: unidades, equipe, serviços, expediente e agendamentos.
 
-> **Status:** Fase 0 (preparação) em andamento. Veja [GESTAO_PROJETO.md](GESTAO_PROJETO.md) para escopo, roadmap e backlog.
+> **Status:** Fase 0 (preparação) em andamento. Veja [GESTAO_PROJETO.md](docs/GESTAO_PROJETO.md) para escopo, roadmap e backlog.
 
 ## Funcionalidades previstas
 
@@ -137,10 +137,10 @@ exception/ResourceNotFoundException.java
 - **Código** (classes, métodos, campos, endpoints): inglês.
 - **Documentação, mensagens de erro e textos para o usuário**: português.
 - **Commits:** [Conventional Commits](https://www.conventionalcommits.org/pt-br/), por exemplo `feat(unit): cria entidade Unit`.
-- **Branches:** `<tipo>/<id-da-história>-<descrição-em-inglês>`, por exemplo `feat/hu01-register-units`. Lista completa na seção 8 do [GESTAO_PROJETO.md](GESTAO_PROJETO.md).
+- **Branches:** `<tipo>/<id-da-história>-<descrição-em-inglês>`, por exemplo `feat/hu01-register-units`. Lista completa na seção 8 do [GESTAO_PROJETO.md](docs/GESTAO_PROJETO.md).
 - **Fluxo:** a `main` é protegida e só recebe mudanças por Pull Request.
 - **Datas e horas:** sempre em UTC na persistência e na API, com fuso `America/Fortaleza` tratado na apresentação.
 
 ## Documentação
 
-- [GESTAO_PROJETO.md](GESTAO_PROJETO.md): escopo, atores, entidades, regras de negócio, decisões, roadmap, backlog e convenção de branches.
+- [GESTAO_PROJETO.md](docs/GESTAO_PROJETO.md): escopo, atores, entidades, regras de negócio, decisões, roadmap, backlog e convenção de branches.
