@@ -149,52 +149,78 @@ git commit --amend -m "fix: mensagem corrigida"
 
 ## Variáveis de ambiente
 
-O `docker-compose.yml` e o `application-dev.yml` usam variáveis de ambiente para os dados do banco. Se nenhuma estiver definida, valem os **valores padrão** escritos nos próprios arquivos, e o projeto funciona sem configurar nada.
+As credenciais do banco ficam no arquivo **`.env`**, na raiz do projeto. Ele **não é versionado** (está no `.gitignore`) e é criado por um script:
+
+```bash
+./scripts/setup-env.sh      # cria o .env a partir do .env.example, com senhas aleatórias
+```
+
+O script não sobrescreve um `.env` que já tenha conteúdo. Para gerar de novo: `rm .env && ./scripts/setup-env.sh`.
 
 | Variável | Padrão | Uso |
 |---|---|---|
 | `DB_NAME` | `meubarbeiro` | Nome do banco |
-| `DB_USERNAME` | `meubarbeiro` | Usuário do banco |
-| `DB_PASSWORD` | `meubarbeiro` | Senha do banco |
-| `DB_PORT` | `5432` | Porta exposta na sua máquina |
+| `DB_PORT` | `5432` (`5436` no `.env.example`) | Porta do banco na sua máquina |
+| `DB_ADMIN_USERNAME` | `postgres` | Superusuário do PostgreSQL (só administração) |
+| `DB_ADMIN_PASSWORD` | **nenhum** | Senha do superusuário |
+| `DB_USERNAME` | `meubarbeiro_app` | Usuário da aplicação |
+| `DB_PASSWORD` | **nenhum** | Senha do usuário da aplicação |
 
 ### Como ler a sintaxe
 
 | Arquivo | Sintaxe | Significado |
 |---|---|---|
 | `docker-compose.yml` | `${DB_PORT:-5432}` | Usa `DB_PORT`; se não existir (ou estiver vazia), usa `5432` |
-| `application-dev.yml` | `${DB_PORT:5432}` | Mesma ideia, com a sintaxe do Spring (só `:`) |
+| `docker-compose.yml` | `${DB_PASSWORD:?mensagem}` | Obrigatória: se não existir, o compose **para** e mostra a mensagem |
+| `application-dev.yml` | `${DB_PORT:5432}` | Mesma ideia do `:-`, com a sintaxe do Spring (só `:`) |
+| `application-dev.yml` | `${DB_PASSWORD}` | Sem padrão: se não existir, a aplicação **não sobe** |
 
 ### De onde cada ferramenta lê as variáveis
 
-**Docker Compose**, nesta ordem:
+- **Docker Compose:** variáveis exportadas no terminal e o arquivo `.env` da mesma pasta, lido automaticamente.
+- **Spring Boot (perfil dev):** variáveis do sistema ou da IDE e o `.env`, importado por `spring.config.import: optional:file:.env[.properties]` no `application-dev.yml`. Como é lido como `.properties`, use `NOME=valor`, sem aspas e sem espaços ao redor do `=`.
 
-1. Variáveis exportadas no terminal (`export DB_PORT=5436`).
-2. Arquivo **`.env`** na mesma pasta do `docker-compose.yml`, lido automaticamente.
+### Camadas de segurança do ambiente local
 
-**Spring Boot**:
+| Medida | Onde | O que protege |
+|---|---|---|
+| Nenhuma senha em arquivo versionado | `.env.example`, compose, `application-dev.yml` | Senha vazada pelo repositório público |
+| Senhas aleatórias de 32 caracteres | `scripts/setup-env.sh` | Senhas fracas e repetidas entre projetos |
+| `.env` com permissão `600` | `scripts/setup-env.sh` | Outros usuários da máquina lerem o arquivo |
+| Porta publicada em `127.0.0.1` | `docker-compose.yml` | Acesso ao banco pela rede (o Docker ignora o firewall `ufw`) |
+| Usuário da aplicação sem superpoderes | `docker/postgres/init/01-create-app-user.sh` | Um bug ou injeção de SQL afeta só o schema `meubarbeiro` |
+| Sem perfil padrão | `application.yml` + `build.gradle` | O `.jar` subir em dev (`create-drop`) por esquecimento |
+| Secret scanning e push protection | GitHub (já ativos) | Push de tokens e chaves conhecidos |
 
-1. Variáveis de ambiente do sistema ou do terminal.
-2. Configuração de execução da IDE (IntelliJ: *Run → Edit Configurations → Environment variables*).
-3. **Não** lê `.env` sozinho. Para isso precisa de configuração extra, como `spring.config.import: optional:file:.env[.properties]` no `application.yml`.
+### Usuário da aplicação (privilégio mínimo)
 
-### Mudando os valores no ambiente local
+Na **primeira criação do volume**, o PostgreSQL executa `docker/postgres/init/01-create-app-user.sh`, que:
 
-Crie um `.env` na raiz do projeto:
+- cria o usuário `DB_USERNAME`, sem `SUPERUSER`, `CREATEDB` ou `CREATEROLE`;
+- tira o acesso público ao banco e ao schema `public`;
+- cria o schema `meubarbeiro`, de propriedade desse usuário. A aplicação cria e altera tabelas só ali.
+
+O superusuário (`DB_ADMIN_USERNAME`) fica só para administração:
 
 ```bash
-# .env (NÃO versionar)
-DB_NAME=meubarbeiro
-DB_USERNAME=meubarbeiro
-DB_PASSWORD=minha-senha-local
-DB_PORT=5436
+docker compose exec postgres psql -U postgres -d meubarbeiro          # como admin
+docker compose exec postgres psql -U meubarbeiro_app -d meubarbeiro   # como a aplicação
 ```
 
-Boas práticas:
+> **Atenção:** os scripts de init **só rodam com o volume vazio**. Se trocar as senhas ou o usuário no `.env`, recrie o banco (os dados locais são apagados):
+> ```bash
+> docker compose down -v && docker compose up -d
+> ```
 
-- Coloque o `.env` no `.gitignore`.
-- Versione um `.env.example` com os nomes das variáveis e valores de exemplo, para quem clonar o projeto saber o que preencher.
-- Se já houver outro PostgreSQL usando a porta `5432` na sua máquina, o `docker compose up` falha. Use `DB_PORT=5436` (ou outra porta livre) e garanta que o Spring também enxergue esse valor.
+### Perfil dev
+
+A aplicação **não tem perfil padrão**. O perfil `dev` é ativado assim:
+
+- `./gradlew bootRun` e `./gradlew test`: automaticamente (configurado no `build.gradle`);
+- IntelliJ, rodando a classe principal: preencha **Active profiles: `dev`** na Run Configuration;
+- outros casos: `SPRING_PROFILES_ACTIVE=dev`.
+
+Sem perfil, a aplicação falha com `Failed to configure a DataSource`. Isso é de propósito.
 
 ---
 
@@ -247,15 +273,15 @@ Na plataforma, defina:
 SPRING_PROFILES_ACTIVE=prod
 ```
 
-> **Atenção:** o `application.yml` tem `spring.profiles.default: dev`, e o perfil `dev` usa `ddl-auto: create-drop`, que **apaga as tabelas ao desligar**. Se o `SPRING_PROFILES_ACTIVE=prod` for esquecido, a aplicação sobe como dev. Para evitar esse risco, tire o `default: dev` e ative o `dev` só na sua máquina (pela IDE ou com `SPRING_PROFILES_ACTIVE=dev`), ou garanta que o perfil dev nunca consiga alcançar o banco de produção.
+> O projeto não tem perfil padrão (D22). Se o `SPRING_PROFILES_ACTIVE=prod` for esquecido, a aplicação **não sobe**, em vez de subir como dev com `create-drop`.
 
 ### Resumo: dev × produção
 
 | | Dev (sua máquina) | Produção |
 |---|---|---|
-| Onde ficam os valores | Padrões no YAML ou `.env` local | Painel ou secrets da plataforma |
-| Senha | `meubarbeiro` (padrão) | Forte, gerada, só na plataforma |
-| Falta de variável | Usa o padrão | Aplicação não sobe |
+| Onde ficam os valores | `.env` local, gerado por script | Painel ou secrets da plataforma |
+| Senha | Aleatória, só no `.env` local | Forte, gerada, só na plataforma |
+| Falta de senha | Não sobe (as outras variáveis têm padrão) | Aplicação não sobe |
 | `ddl-auto` | `create-drop` | `validate` + Flyway |
 | `show-sql` / log | ligado / `debug` | desligado / `info` |
 | Banco | Container do `docker-compose.yml` | Banco gerenciado (RDS, Neon, Supabase...) ou container com volume e backup |
