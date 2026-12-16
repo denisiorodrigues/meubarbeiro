@@ -3,7 +3,7 @@ Quero migrar a gestão do projeto "Meu Barbeiro" do arquivo GESTAO_PROJETO.md pa
 ## Contexto
 
 - Projeto: API REST em Spring Boot 4 + Java 25 + Gradle (Groovy), pacote `br.com.meubarbeiro.meubarbeiro`. Desenvolvo sozinho, para aprender.
-- A fonte da verdade hoje é o arquivo `GESTAO_PROJETO.md`, na raiz. **Leia o arquivo inteiro antes de começar.** Ele contém atores, entidades, regras de negócio (RN01 a RN15), decisões (D01 em diante), roadmap (Fase 0 a Fase 6, com checklist da Fase 0), backlog (HU01 a HU13), convenção de branches e definição de pronto.
+- A fonte da verdade hoje é o arquivo `../GESTAO_PROJETO.md`, na raiz. **Leia o arquivo inteiro antes de começar.** Ele contém atores, entidades, regras de negócio (RN01 a RN15), decisões (D01 em diante), roadmap (Fase 0 a Fase 6, com checklist da Fase 0), backlog (HU01 a HU13), convenção de branches e definição de pronto.
 - A `main` é protegida por ruleset: só recebe mudanças por Pull Request (squash merge). Nunca faça push direto na `main`.
 - Idioma: títulos, descrições, labels e textos em português. Nomes de branch em inglês, seguindo a convenção da seção 8 do documento.
 
@@ -133,14 +133,14 @@ Crie a branch `docs/github-projects` a partir da `main` atualizada e adicione:
    - tipo de mudança
    - checklist da definição de pronto
    - "Como testar"
-6. **Atualize o `GESTAO_PROJETO.md`:**
+6. **Atualize o `../GESTAO_PROJETO.md`:**
    - No início, adicione um aviso: o acompanhamento do dia a dia (backlog, status, prioridades) agora fica no GitHub Project, com o link. O documento continua sendo a referência de escopo, atores, entidades, regras de negócio, decisões e convenções.
    - Na seção 8, mantenha a tabela de histórias, mas troque a coluna "Situação" por "Issue", com o link de cada uma (`#n`). Adicione as tarefas técnicas da Etapa 4.3.
    - Na seção 7, troque o checklist da Fase 0 por um link para a issue HU00.
    - Na seção 8, no fluxo de branches, inclua: "Ao abrir o PR, escreva `Closes #n` na descrição para fechar a issue automaticamente no merge".
    - Adicione na seção 6 a decisão **D21**: "Backlog e acompanhamento no GitHub Projects (Issues + Milestones por fase); o GESTAO_PROJETO.md fica como documento de referência". Justificativa: padrão de mercado e integração com branches e PRs. Situação: **Confirmada**.
    - Adicione uma linha no histórico de alterações com a data de hoje.
-7. **Atualize o `README.md`**: na seção "Documentação", inclua o link do GitHub Project.
+7. **Atualize o `../README.md`**: na seção "Documentação", inclua o link do GitHub Project.
 
 Faça commits separados no padrão Conventional Commits, por exemplo `chore(github): adiciona templates de issue e PR` e `docs: move backlog para o GitHub Projects (D21)`. Depois faça o push da branch e abra o PR com `gh pr create`:
 
