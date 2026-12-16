@@ -1,0 +1,29 @@
+# Perfil de desenvolvimento local.
+# Banco: PostgreSQL do docker-compose.yml (suba com: docker compose up -d)
+# Usuário da aplicação com privilégio mínimo, dono só do schema "meubarbeiro".
+
+spring:
+  config:
+    # Lê o .env da raiz do projeto (criado por ./scripts/setup-env.sh).
+    # Só no perfil dev: produção recebe as variáveis da plataforma.
+    import: optional:file:.env[.properties]
+
+  datasource:
+    url: jdbc:postgresql://localhost:${DB_PORT:5432}/${DB_NAME:meubarbeiro}?currentSchema=meubarbeiro
+    username: ${DB_USERNAME:meubarbeiro_app}
+    # Sem valor padrão: se faltar, a aplicação não sobe
+    password: ${DB_PASSWORD}
+
+  jpa:
+    hibernate:
+      # Fase 0 e início da Fase 1: o Hibernate cria as tabelas a partir das entidades
+      # e apaga tudo ao desligar. Ao adotar o Flyway, trocar para "validate".
+      ddl-auto: create-drop
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+
+logging:
+  level:
+    br.com.meubarbeiro: debug

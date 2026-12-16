@@ -34,3 +34,8 @@ out/
 
 ### VS Code ###
 .vscode/
+
+### Ambiente (segredos) ###
+.env
+.env.*
+!.env.example

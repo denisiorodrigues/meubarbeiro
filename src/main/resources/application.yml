@@ -1,0 +1,21 @@
+# Configurações comuns a todos os ambientes.
+# Configurações específicas ficam em application-{perfil}.yml.
+
+spring:
+  application:
+    name: meubarbeiro
+
+  # Sem perfil padrão de propósito (D22): sem SPRING_PROFILES_ACTIVE a aplicação não sobe.
+  # ./gradlew bootRun e ./gradlew test ativam o perfil dev (ver build.gradle).
+
+  jpa:
+    # Evita consultas ao banco durante a renderização da resposta (boa prática em APIs)
+    open-in-view: false
+    properties:
+      hibernate:
+        # Grava e lê datas sempre em UTC (convenção do README)
+        jdbc:
+          time_zone: UTC
+
+server:
+  port: 8080

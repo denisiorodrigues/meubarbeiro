@@ -30,4 +30,12 @@ dependencies {
 
 tasks.named('test') {
 	useJUnitPlatform()
+	// Testes usam o perfil dev (banco do docker compose)
+	systemProperty 'spring.profiles.active', 'dev'
+}
+
+// ./gradlew bootRun usa o perfil dev, a menos que SPRING_PROFILES_ACTIVE diga outro.
+// O .jar empacotado não tem perfil padrão (D22).
+tasks.named('bootRun') {
+	systemProperty 'spring.profiles.active', System.getenv('SPRING_PROFILES_ACTIVE') ?: 'dev'
 }
