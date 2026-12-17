@@ -120,20 +120,22 @@ Usuario(cliente) 1 ── N Agendamento
 | D04 | Gradle com Kotlin DSL | Padrão atual do ecossistema Spring | Substituída por D15 |
 | D05 | PostgreSQL como banco principal, com Docker | Mais próximo de produção que H2 | **Confirmada**  |
 | D06 | Segurança (JWT) na Fase 5, não no início | Permite focar primeiro no domínio e na API | **Confirmada**  |
-| D07 | Serviços cadastrados por unidade | Preços e durações podem variar entre unidades | Assumida |
-| D08 | Cliente precisa de conta para agendar | Simplifica histórico e cancelamento | Assumida, pode mudar |
-| D09 | Barbeiro vinculado a uma unidade por vez | Simplifica agenda e relatórios no MVP | Assumida, pode mudar |
-| D10 | Cancelamento com antecedência mínima de 2 horas | Regra comum no setor; configurável | Assumida |
+| D07 | Serviços cadastrados por unidade | Preços e durações podem variar entre unidades | **Confirmada** |
+| D08 | Cliente precisa de conta para agendar | Simplifica histórico e cancelamento | **Confirmada** |
+| D09 | Barbeiro vinculado a uma unidade por vez | Simplifica agenda e relatórios no MVP | **Confirmada** |
+| D10 | Cancelamento com antecedência mínima de 2 horas | Regra comum no setor; configurável | **Confirmada** |
 | D11 | Arquitetura em camadas (`controller`, `service`, `repository`, `entity`, `dto`, `mapper`, `exception`, `config`) | Padrão mais comum em vagas e projetos Spring Boot; fácil de aprender | **Confirmada** |
-| D12 | Flyway para migrações do banco | Versiona o esquema junto com o código; padrão de mercado | Assumida |
+| D12 | Flyway para migrações do banco | Versiona o esquema junto com o código; padrão de mercado | **Confirmada** |
 | D13 | DTOs como `record` e entidades nunca expostas na API | Separa contrato da API do modelo de dados | **Confirmada**  |
 | D14 | Pacote base `br.com.meubarbeiro` | Nome do produto; pacotes Java não aceitam espaço | Substituída por D16 |
-| D15 | Gradle com Groovy DSL (`build.gradle`) | É o que o projeto usa hoje; migrar para Kotlin DSL fica como opção futura | **Confirmada** |
+| D15 | Gradle com Groovy DSL (`../build.gradle`) | É o que o projeto usa hoje; migrar para Kotlin DSL fica como opção futura | **Confirmada** |
 | D16 | Pacote base `br.com.meubarbeiro.meubarbeiro` | É o pacote real do código (`group` + nome do módulo do Spring Initializr) | **Confirmada** |
-| D17 | `ddl-auto: create-drop` na Fase 0 e início da Fase 1; Flyway (D12) com `ddl-auto: validate` ao fechar a Fase 1 | Aprender o mapeamento JPA primeiro e depois entender na prática por que migrações existem | Assumida |
-| D18 | GitHub Flow: `main` protegida por ruleset, mudanças só por Pull Request com squash merge | Fluxo mais usado hoje; mantém o histórico limpo | Assumida |
-| D19 | Configuração em `application.yml` (comum) + `application-{perfil}.yml`, com `dev` como perfil padrão | Separa configurações por ambiente; padrão de mercado | Assumida |
-| D20 | PostgreSQL 18 via `docker-compose.yml`, credenciais por variável de ambiente com padrão local | Ambiente reproduzível sem senha fixa no código de produção | Assumida |
+| D17 | `ddl-auto: create-drop` na Fase 0 e início da Fase 1; Flyway (D12) com `ddl-auto: validate` ao fechar a Fase 1 | Aprender o mapeamento JPA primeiro e depois entender na prática por que migrações existem | **Confirmada** |
+| D18 | GitHub Flow: `main` protegida por ruleset, mudanças só por Pull Request com squash merge | Fluxo mais usado hoje; mantém o histórico limpo | **Confirmada** |
+| D19 | Configuração em `application.yml` (comum) + `application-{perfil}.yml`, com `dev` como perfil padrão | Separa configurações por ambiente; padrão de mercado | Substituída por D22 |
+| D20 | PostgreSQL 18 via `../docker-compose.yml`, credenciais por variável de ambiente com padrão local | Ambiente reproduzível sem senha fixa no código de produção | Substituída por D21 |
+| D21 | Credenciais sem valor padrão em arquivos versionados: `.env` gerado por `scripts/setup-env.sh` com senhas aleatórias; aplicação usa um usuário com privilégio mínimo (dono só do schema `meubarbeiro`); banco publicado só em `127.0.0.1` | Repositório público; reduz o impacto de vazamentos, bugs e injeção de SQL; mesmo modelo usado em produção | **Confirmada** |
+| D22 | Sem perfil padrão do Spring: `dev` ativado pelo `./gradlew bootRun`/`test` (ou pela IDE); o `.jar` sem `SPRING_PROFILES_ACTIVE` não sobe | Evita que produção suba como dev, com `create-drop` | **Confirmada** |
 
 Ao mudar uma decisão, mantenha a linha e marque a nova como D-número seguinte, sem apagar o histórico.
  
@@ -156,13 +158,14 @@ Ao mudar uma decisão, mantenha a linha e marque a nova como D-número seguinte,
 Branch: `build/hu00-postgres-docker`
 
 - [x] Projeto criado no Spring Initializr com Gradle (Groovy), Java 25 e pacote `br.com.meubarbeiro.meubarbeiro`
-- [ ] Repositório no GitHub com a `main` protegida (ruleset exigindo PR)
-- [ ] Dependências: Spring Web, Spring Data JPA, Validation, PostgreSQL Driver
-- [ ] `docker-compose.yml` com PostgreSQL 18
-- [ ] `application.yml` e `application-dev.yml` (trocar o `application.properties` gerado)
+- [x] Repositório no GitHub com a `main` protegida (ruleset exigindo PR)
+- [x] Dependências: Spring Web, Spring Data JPA, Validation, PostgreSQL Driver
+- [x] `../docker-compose.yml` com PostgreSQL 18
+- [x] `application.yml` e `application-dev.yml` (trocar o `application.properties` gerado)
+- [x] `.env` gerado por `scripts/setup-env.sh`, usuário da aplicação com privilégio mínimo e banco só em `127.0.0.1` (D21, D22)
 - [ ] Criar as pastas das camadas (seção "Estrutura do projeto" do README)
-- [ ] `docker compose up -d` e `./gradlew bootRun` sobem sem erro e a aplicação conecta ao banco
-- [ ] README e este documento versionados no repositório
+- [x] `docker compose up -d` e `./gradlew bootRun` sobem sem erro e a aplicação conecta ao banco
+- [x] README e este documento versionados no repositório
 - [ ] PR aberto, revisado e mesclado na `main`
 
 ---
@@ -253,7 +256,7 @@ Uma funcionalidade está pronta quando:
 | Escopo crescer antes do MVP ficar pronto | Alto | Alta | Manter a seção 2 como referência; itens novos vão para a Fase 6 |
 | Curva de aprendizado de Spring Security | Médio | Alta | Deixar para a Fase 5, depois do domínio estar sólido |
 | Regras de conflito de horário com erros sutis | Alto | Média | Testes específicos para RN01 e RN02, incluindo casos de borda |
-| Mudanças de versão do Spring Boot durante o projeto | Baixo | Média | Fixar a versão no `build.gradle` e atualizar em etapas |
+| Mudanças de versão do Spring Boot durante o projeto | Baixo | Média | Fixar a versão no `../build.gradle` e atualizar em etapas |
  
 ---
 
@@ -274,7 +277,8 @@ Uma funcionalidade está pronta quando:
 | 09/12/2026 | Criação do documento. Escopo com múltiplas unidades, atores, entidades, regras e roadmap. |
 | 09/12/2026 | Adotada arquitetura em camadas (D11), Flyway (D12) e DTOs como record (D13). Estrutura de pastas detalhada no README. |
 | 09/12/2026 | Pacote base definido como `br.com.meubarbeiro` (D14). |
-| 09/12/2026 | Java 25 aplicado no `build.gradle` (D03, antes configurado como 27). Gradle com Groovy DSL (D15, substitui D04) e pacote base `br.com.meubarbeiro.meubarbeiro` (D16, substitui D14), alinhando o documento ao código. |
+| 09/12/2026 | Java 25 aplicado no `../build.gradle` (D03, antes configurado como 27). Gradle com Groovy DSL (D15, substitui D04) e pacote base `br.com.meubarbeiro.meubarbeiro` (D16, substitui D14), alinhando o documento ao código. |
 | 09/12/2026 | Adicionada a convenção de nomes de branches e as branches sugeridas para HU01 a HU13 (seção 8). |
 | 09/12/2026 | Início da Fase 0. Decisões D17 a D20 (ddl-auto inicial, GitHub Flow, perfis de configuração, PostgreSQL via Docker) e checklist da Fase 0 na seção 7. |
- 
+| 16/12/2026 | Confirmadas as decisões D07, D08, D09, D10 e D12 (issues #7, #8, #9, #10 e #12 no GitHub) e D17 a D20, já aplicadas na Fase 0. A adoção do Flyway (D12) segue na issue #32. |
+| 16/12/2026 | Configuração de ambiente segura (D21, substitui D20) e perfil dev sem padrão (D22, substitui D19). Plano em `docs/PLANO_CONFIGURACAO_AMBIENTE.md`. Checklist da Fase 0 atualizado. |

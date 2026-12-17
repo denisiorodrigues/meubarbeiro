@@ -1,21 +1,32 @@
+# Banco de dados para desenvolvimento local.
+# Antes de subir pela primeira vez: ./scripts/setup-env.sh (cria o .env)
 services:
   postgres:
-    image: postgres:16
-    container_name: meubarbeiro-db
+    image: postgres:18-alpine
+    container_name: meubarbeiro-postgres
+    restart: unless-stopped
     environment:
-      POSTGRES_DB: meubarbeiro
-      POSTGRES_USER: usuario
-      POSTGRES_PASSWORD: senha
+      POSTGRES_DB: ${DB_NAME:-meubarbeiro}
+      # Superusuário: só para administração
+      POSTGRES_USER: ${DB_ADMIN_USERNAME:-postgres}
+      POSTGRES_PASSWORD: ${DB_ADMIN_PASSWORD:?Defina DB_ADMIN_PASSWORD no .env (rode ./scripts/setup-env.sh)}
+      # Usuário da aplicação, criado por docker/postgres/init/01-create-app-user.sh
+      DB_USERNAME: ${DB_USERNAME:-meubarbeiro_app}
+      DB_PASSWORD: ${DB_PASSWORD:?Defina DB_PASSWORD no .env (rode ./scripts/setup-env.sh)}
+      TZ: UTC
     ports:
-      - "5436:5432"
+      # 127.0.0.1: só esta máquina acessa o banco (o Docker ignora o firewall)
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
     volumes:
-      - meubarbeiro-data:/var/lib/postgresql/data
-    networks:
-      - rede-meubarbeiro
-
-networks:
-  rede-meubarbeiro:
-    driver: bridge
+      # A partir do PostgreSQL 18, o volume deve apontar para /var/lib/postgresql
+      - postgres-data:/var/lib/postgresql
+      # Scripts executados só na primeira criação do volume
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
 volumes:
-  meubarbeiro-data:
+  postgres-data:
