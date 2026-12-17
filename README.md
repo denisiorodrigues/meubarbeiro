@@ -55,7 +55,26 @@ docker compose down -v
 
 No Windows, use `gradlew.bat` no lugar de `./gradlew` e rode o script pelo Git Bash.
 
-No IntelliJ, ao rodar a classe principal direto, preencha **Active profiles: `dev`** na Run Configuration. A aplicação não tem perfil padrão (D22).
+### Executando pelo IntelliJ
+
+A aplicação **não tem perfil padrão** (D22). O `./gradlew bootRun` ativa o perfil `dev` sozinho, mas o botão ▶ do IntelliJ roda a classe principal direto e precisa ser configurado **uma vez**:
+
+1. Abra **Run → Edit Configurations...** e selecione **MeubarbeiroApplication**.
+2. Em **Active profiles**, digite `dev`. Se o campo não aparecer, clique em **Modify options → Active profiles**.
+3. Confira que o **Working directory** é a raiz do projeto (o padrão). É de lá que o `.env` é lido.
+4. Clique em **OK** e rode a aplicação.
+
+O log deve mostrar `The following 1 profile is active: "dev"` e `HikariPool-1 - Start completed`.
+
+Sem o perfil, a aplicação para com este erro, e isso é **esperado**:
+
+```
+Failed to configure a DataSource: 'url' attribute is not specified and no embedded datasource could be configured.
+...
+If you have database settings to be loaded from a particular profile you may need to activate it (no profiles are currently active).
+```
+
+A solução é o passo 2 acima. Outros erros comuns estão em [docs/HELP.md](docs/HELP.md#erros-comuns).
 
 ### Variáveis de ambiente
 

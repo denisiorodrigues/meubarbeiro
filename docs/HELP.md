@@ -217,10 +217,27 @@ docker compose exec postgres psql -U meubarbeiro_app -d meubarbeiro   # como a a
 A aplicação **não tem perfil padrão**. O perfil `dev` é ativado assim:
 
 - `./gradlew bootRun` e `./gradlew test`: automaticamente (configurado no `build.gradle`);
-- IntelliJ, rodando a classe principal: preencha **Active profiles: `dev`** na Run Configuration;
+- IntelliJ, rodando a classe principal (botão ▶): configure uma vez, como mostrado abaixo;
 - outros casos: `SPRING_PROFILES_ACTIVE=dev`.
 
-Sem perfil, a aplicação falha com `Failed to configure a DataSource`. Isso é de propósito.
+Sem perfil, a aplicação falha com `Failed to configure a DataSource`. Isso é de propósito: impede que o `.jar` suba como dev (com `create-drop`) por esquecimento.
+
+#### Configurando o IntelliJ
+
+1. **Run → Edit Configurations...** → selecione **MeubarbeiroApplication**.
+2. Em **Active profiles**, digite `dev`. Se o campo não aparecer: **Modify options → Active profiles**.
+3. **Working directory**: deixe a raiz do projeto (o padrão), porque o `.env` é lido de lá.
+4. **OK** e rode. O log deve mostrar `The following 1 profile is active: "dev"` e `HikariPool-1 - Start completed`.
+
+### Erros comuns
+
+| Erro | Causa | Solução |
+|---|---|---|
+| `Failed to configure a DataSource ... (no profiles are currently active)` | Rodou sem o perfil `dev` (IDE ou `.jar`) | Active profiles `dev` na IDE ou `SPRING_PROFILES_ACTIVE=dev` |
+| `Could not resolve placeholder 'DB_PASSWORD'` | `.env` ausente, ou working directory fora da raiz do projeto | `./scripts/setup-env.sh` e working directory = raiz do projeto |
+| `password authentication failed for user "meubarbeiro_app"` | `.env` regerado depois de o volume do banco ter sido criado | `docker compose down -v && docker compose up -d` (apaga os dados locais) |
+| `Connection refused` | Banco parado ou porta diferente da do `.env` | `docker compose up -d` e conferir `DB_PORT` |
+| compose: `required variable DB_PASSWORD is missing a value` | `.env` ausente ou vazio | `./scripts/setup-env.sh` |
 
 ---
 
