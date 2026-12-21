@@ -47,4 +47,19 @@ class UnidadeServiceTest {
         assertThat(response.ativa()).isTrue();
         verify(repository).save(any(Unidade.class));
     }
+
+    @Test
+    void mapeiaTodosOsCamposInclusiveComplemento() {
+        UnidadeRequest req = new UnidadeRequest(
+                "Unidade Centro", "Rua A", "100", "Sala 2", "Centro",
+                "Fortaleza", "CE", "60000000", "85999999999");
+
+        when(repository.save(any(Unidade.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        UnidadeResponse resp = service.criar(req);
+
+        assertThat(resp.complemento()).isEqualTo("Sala 2");
+        assertThat(resp.logradouro()).isEqualTo("Rua A");
+        assertThat(resp.uf()).isEqualTo("CE");
+    }
 }

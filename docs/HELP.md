@@ -302,3 +302,85 @@ SPRING_PROFILES_ACTIVE=prod
 | `ddl-auto` | `create-drop` | `validate` + Flyway |
 | `show-sql` / log | ligado / `debug` | desligado / `info` |
 | Banco | Container do `docker-compose.yml` | Banco gerenciado (RDS, Neon, Supabase...) ou container com volume e backup |
+
+---
+
+## Validação de entrada e tratamento de erros
+
+### O caminho de uma requisição inválida
+
+```
+POST /unidades  { "uf": "SPX", "cep": "123" }
+        │
+        ▼
+@Valid @RequestBody UnidadeRequest   →  Bean Validation confere @NotBlank, @Size, @Pattern...
+        │  falhou
+        ▼
+MethodArgumentNotValidException       →  o controller nem chega a executar
+        │
+        ▼
+@RestControllerAdvice                 →  procura um @ExceptionHandler para essa exceção
+        │
+        ▼
+400 Bad Request (ProblemDetail)       →  resposta padronizada com a lista de campos
+```
+
+### As peças
+
+| Peça | O que faz |
+|---|---|
+| `@Valid` | Pede ao Spring para validar o objeto recebido usando as anotações do DTO (`@NotBlank`, `@Size`, `@Pattern`...). |
+| `MethodArgumentNotValidException` | É **exatamente** o que o `@Valid` lança quando a validação de um `@RequestBody` falha. |
+| `BindingResult` | Vem dentro da exceção (`ex.getBindingResult()`) e carrega a lista de cada campo que falhou e sua mensagem. É daí que os campos são extraídos. |
+| `@RestControllerAdvice` | Classe que "escuta" as exceções de **todos** os controllers, num lugar só (`exception/GlobalExceptionHandler.java`). |
+| `@ExceptionHandler(MethodArgumentNotValidException.class)` | "Quando essa exceção específica subir de qualquer controller, chame este método." |
+| `ProblemDetail` | Formato padrão de erro HTTP (RFC 9457), já incluso no Spring. |
+
+### Exemplo
+
+```java
+@RestControllerAdvice
+public class GlobalExceptionHandler {
+
+    public record CampoInvalido(String campo, String mensagem) {}
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)   // sem esta linha, o método nunca é chamado
+    public ProblemDetail tratarValidacao(MethodArgumentNotValidException ex) {
+        List<CampoInvalido> campos = ex.getBindingResult().getFieldErrors().stream()
+                .map(e -> new CampoInvalido(e.getField(), e.getDefaultMessage()))
+                .toList();
+
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.BAD_REQUEST, "Um ou mais campos são inválidos");
+        problem.setTitle("Dados inválidos");
+        problem.setProperty("campos", campos);
+        return problem;
+    }
+}
+```
+
+- `getFieldErrors()`: um `FieldError` por regra que falhou. Um campo pode aparecer mais de uma vez se quebrar duas regras.
+- `e.getField()`: nome do campo no DTO (`uf`, `cep`...).
+- `e.getDefaultMessage()`: a mensagem da anotação (`message = "..."`) ou a padrão do Bean Validation.
+
+### Resposta gerada
+
+```json
+{
+  "type": "about:blank",
+  "title": "Dados inválidos",
+  "status": 400,
+  "detail": "Um ou mais campos são inválidos",
+  "instance": "/unidades",
+  "campos": [
+    { "campo": "uf",  "mensagem": "deve ter exatamente 2 caracteres" },
+    { "campo": "cep", "mensagem": "deve conter 8 digitos" }
+  ]
+}
+```
+
+### Cuidados
+
+- **Sem o `@ExceptionHandler` em cima do método**, o `@RestControllerAdvice` não sabe que ele existe. O Spring responde com o 400 padrão, sem a lista `campos`.
+- `@Valid` em **parâmetros simples** (`@PathVariable`, `@RequestParam` com `@Min`, `@NotBlank`...) lança outra exceção (`HandlerMethodValidationException`), que precisa de um handler próprio.
+- Escreva as mensagens das anotações em português (D02): elas vão direto para o cliente da API.
