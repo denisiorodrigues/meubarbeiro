@@ -24,7 +24,7 @@ public class UnidadeMapper {
     public UnidadeResponse paraResponse(Unidade unidade){
         Endereco endereco = unidade.getEndereco();
         return new UnidadeResponse(unidade.getId(), unidade.getNome(),
-                endereco.getLogradouro(), endereco.getNumero(), endereco.getComplomento(),
+                endereco.getLogradouro(), endereco.getNumero(), endereco.getComplemento(),
                 endereco.getBairro(), endereco.getCidade(), endereco.getUf(), endereco.getCep(),
                 unidade.getTelefone(), unidade.isAtiva());
     }

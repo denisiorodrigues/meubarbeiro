@@ -13,7 +13,7 @@ public class Endereco {
     private String numero;
 
     @Column(length = 100)
-    private String complomento;
+    private String complemento;
 
     @Column(nullable = false, length = 100)
     private String bairro;
@@ -29,11 +29,11 @@ public class Endereco {
 
     protected Endereco(){} // Exigio pelo JPA
 
-    public Endereco(String logradouro, String numero, String complomento,
+    public Endereco(String logradouro, String numero, String complemento,
                     String bairro, String cidade, String uf, String cep) {
         this.logradouro = logradouro;
         this.numero = numero;
-        this.complomento = complomento;
+        this.complemento = complemento;
         this.bairro = bairro;
         this.cidade = cidade;
         this.uf = uf;
@@ -56,12 +56,12 @@ public class Endereco {
         this.numero = numero;
     }
 
-    public String getComplomento() {
-        return complomento;
+    public String getComplemento() {
+        return complemento;
     }
 
-    public void setComplomento(String complomento) {
-        this.complomento = complomento;
+    public void setComplemento(String complemento) {
+        this.complemento = complemento;
     }
 
     public String getBairro() {
