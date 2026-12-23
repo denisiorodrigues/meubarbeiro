@@ -310,7 +310,7 @@ SPRING_PROFILES_ACTIVE=prod
 ### O caminho de uma requisição inválida
 
 ```
-POST /unidades  { "uf": "SPX", "cep": "123" }
+POST /api/unidades  { "uf": "SPX", "cep": "123" }
         │
         ▼
 @Valid @RequestBody UnidadeRequest   →  Bean Validation confere @NotBlank, @Size, @Pattern...
@@ -371,9 +371,9 @@ public class GlobalExceptionHandler {
   "title": "Dados inválidos",
   "status": 400,
   "detail": "Um ou mais campos são inválidos",
-  "instance": "/unidades",
+  "instance": "/api/unidades",
   "campos": [
-    { "campo": "uf",  "mensagem": "deve ter exatamente 2 caracteres" },
+    { "campo": "uf",  "mensagem": "deve ter exatamente 2 letras maiúsculas" },
     { "campo": "cep", "mensagem": "deve conter 8 digitos" }
   ]
 }
@@ -383,4 +383,138 @@ public class GlobalExceptionHandler {
 
 - **Sem o `@ExceptionHandler` em cima do método**, o `@RestControllerAdvice` não sabe que ele existe. O Spring responde com o 400 padrão, sem a lista `campos`.
 - `@Valid` em **parâmetros simples** (`@PathVariable`, `@RequestParam` com `@Min`, `@NotBlank`...) lança outra exceção (`HandlerMethodValidationException`), que precisa de um handler próprio.
-- Escreva as mensagens das anotações em português (D02): elas vão direto para o cliente da API.
+- Escreva as mensagens das anotações em português (D23): elas vão direto para o cliente da API.
+
+---
+
+## Migrações com Flyway
+
+O **Flyway** versiona o esquema do banco junto com o código (D12). Cada mudança na estrutura do banco vira um arquivo SQL numerado, aplicado uma única vez, em ordem.
+
+### Como funciona no projeto
+
+```
+src/main/resources/db/migration/
+└── V1__create_unidade.sql      # cria a tabela unidade
+```
+
+- Nome do arquivo: `V<versão>__<descrição>.sql`, com **dois** sublinhados. Exemplo: `V2__create_usuario.sql`.
+- Ao subir, o Flyway confere a tabela `flyway_schema_history` e executa só as versões que ainda não rodaram.
+- Depois, o Hibernate (`ddl-auto: validate`, D17) só **confere** se as entidades batem com as tabelas. Se não baterem, a aplicação não sobe.
+
+### `ddl-auto`: quem manda no esquema
+
+| Valor | O que o Hibernate faz | Quando usar |
+|---|---|---|
+| `create-drop` | Cria as tabelas ao subir e **apaga ao parar** | Só para experimentar, sem Flyway |
+| `update` | Tenta alterar as tabelas sozinho | Evite: não remove colunas e esconde erros |
+| `validate` | Não altera nada, só confere | Com Flyway (é o caso do projeto) |
+| `none` | Nada | Quando outra ferramenta cuida de tudo |
+
+### Cuidados
+
+- **Nunca edite uma migração que já rodou.** O Flyway guarda um checksum de cada arquivo e recusa subir se ele mudar. Para alterar uma tabela, crie uma nova versão (`V2__...`).
+- `create-drop` junto com Flyway apaga as tabelas a cada parada. Foi o problema corrigido na HU01.
+- O nome do campo na entidade precisa bater com a coluna. `complomento` × `complemento` quebrou o `validate`.
+- No banco local, para começar do zero: `docker compose down -v && docker compose up -d`.
+
+---
+
+## `@Embeddable` e `@Embedded`: objetos de valor na entidade
+
+`Endereco` não tem tabela própria: seus campos ficam **na tabela `unidade`**. É um *objeto de valor*, que agrupa dados relacionados e não tem identidade (id).
+
+```java
+@Embeddable                    // Endereco pode ser "embutido" em entidades
+public class Endereco {
+    @Column(nullable = false, length = 200)
+    private String logradouro;
+    // numero, complemento, bairro, cidade, uf, cep...
+    protected Endereco() {}    // exigido pelo JPA
+}
+
+@Entity
+public class Unidade {
+    @Embedded                  // as colunas de Endereco entram na tabela unidade
+    private Endereco endereco;
+}
+```
+
+- **Vantagem:** o código fica organizado (`unidade.getEndereco().getCidade()`) sem criar outra tabela nem join.
+- **Construtor sem argumentos:** o JPA exige um. Ele pode ser `protected`, para ninguém criar um `Endereco` vazio por engano.
+- O mapper converte o DTO "achatado" (`UnidadeRequest` com `logradouro`, `cidade`...) no objeto `Endereco`, e o inverso no `UnidadeResponse`.
+
+---
+
+## Respondendo `201 Created` com `Location`
+
+No REST, o `POST` que cria um recurso deve responder **201** e informar no header `Location` a URL do recurso criado.
+
+```java
+URI location = ServletUriComponentsBuilder.fromCurrentRequest()   // http://localhost:8080/api/unidades
+        .path("/{id}")                                             // + /{id}
+        .buildAndExpand(response.id())                             // {id} -> 1
+        .toUri();                                                  // http://localhost:8080/api/unidades/1
+return ResponseEntity.created(location).body(response);           // 201 + Location + corpo
+```
+
+### Cuidados
+
+- O `.path(...)` **concatena** o texto ao caminho atual, sem pôr a barra sozinho. `.path("{id}")` gera `/api/unidades1`.
+- No teste, confira o **valor** do header, não só se ele existe:
+  ```java
+  .andExpect(header().string("Location", endsWith("/api/unidades/1")))
+  ```
+
+---
+
+## Documentação da API com OpenAPI (springdoc)
+
+A dependência `springdoc-openapi-starter-webmvc-ui` lê os controllers e gera, sem configuração extra:
+
+| URL | O que é |
+|---|---|
+| `/swagger-ui.html` | Página interativa para ver e testar os endpoints |
+| `/v3/api-docs` | A especificação OpenAPI em JSON, útil para gerar clientes ou importar no Postman e no Insomnia |
+
+A classe `config/OpenApiConfig.java` define título, versão e descrição exibidos na página (um `@Bean` do tipo `OpenAPI`).
+
+### Cuidados
+
+- Em produção, desligue a UI e a especificação com `springdoc.swagger-ui.enabled=false` e `springdoc.api-docs.enabled=false` no perfil `prod` (issue #36).
+- As anotações `@Operation`, `@ApiResponse` e `@Schema` enriquecem a documentação (descrições, exemplos), mas são opcionais.
+
+---
+
+## Testes: unidade × fatia web
+
+| | `UnidadeServiceTest` | `UnidadeControllerTest` |
+|---|---|---|
+| Tipo | Teste de unidade, sem Spring | Teste de fatia web (`@WebMvcTest`) |
+| Sobe | Nada: só a classe testada | Só a camada web: controller, validação e `@RestControllerAdvice` |
+| Dependências | `@Mock` do Mockito (`@ExtendWith(MockitoExtension.class)`) | `@MockitoBean`: um mock colocado no contexto do Spring |
+| Testa | Regras e mapeamento do service | Rota, status HTTP, JSON, validação e headers |
+| Velocidade | Milissegundos | Rápido: não sobe banco nem a aplicação inteira |
+
+### Mockito em uma frase cada
+
+- `when(repository.save(any())).thenAnswer(inv -> inv.getArgument(0))`: "quando chamarem `save`, devolva o mesmo objeto recebido".
+- `verify(repository).save(any(Unidade.class))`: confere que o método foi chamado.
+- `any()`: aceita qualquer argumento.
+
+### MockMvc
+
+```java
+mvc.perform(post("/api/unidades").contentType(MediaType.APPLICATION_JSON).content(json))
+   .andExpect(status().isCreated())
+   .andExpect(jsonPath("$.id").value(1))
+   .andExpect(jsonPath("$.campos[*].campo", containsInAnyOrder("uf", "cep")));
+```
+
+- `jsonPath("$.campo")` navega no JSON da resposta. `$.campos[*].campo` pega o campo `campo` de cada item da lista.
+- Os matchers do Hamcrest (`endsWith`, `containsInAnyOrder`...) deixam as verificações precisas.
+
+### Cuidados
+
+- `@WebMvcTest` **não** carrega service nem repository de verdade. Tudo o que o controller usa precisa de um `@MockitoBean`.
+- Testes com banco real (repositories e migrations) ficam para o Testcontainers (issue #32).

@@ -45,7 +45,7 @@ O usuário está aprendendo e **quer corrigir os erros sozinho**.
 ### Aderência às decisões e regras
 
 - Leia a seção 6 (Decisões, só as **Confirmadas**) e a seção 5 (RN01 a RN15) de `docs/GESTAO_PROJETO.md`.
-- Aponte código que contradiz uma decisão: camadas (D11), DTOs (D13), serviço por unidade (D07), idioma (D02: código em inglês, mensagens ao usuário em português)...
+- Aponte código que contradiz uma decisão: camadas (D11), DTOs (D13), serviço por unidade (D07), idioma (D23: código e mensagens ao usuário em português, termos técnicos do framework como estão; D24: branches em português, sem acento)...
 - Aponte uma regra de negócio da fase atual que deveria estar implementada ou testada e não está.
 
 ## Formato do relatório (em português)
