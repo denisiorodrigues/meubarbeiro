@@ -1,28 +1,46 @@
 package br.com.meubarbeiro.meubarbeiro.exception;
 
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ProblemDetail;
+import org.springframework.http.*;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
-import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 import java.util.List;
 
 @RestControllerAdvice
-public class GlobalExceptionHandler {
+public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     public record CampoInvalido (String campo, String mensagem) {}
 
-    @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ProblemDetail tratarValidacao(MethodArgumentNotValidException ex) {
+    @Override
+    protected ResponseEntity<Object> handleHttpMessageNotReadable(
+            HttpMessageNotReadableException ex, HttpHeaders headers,
+            HttpStatusCode status, WebRequest request) {
+
+        ProblemDetail body = ProblemDetail.forStatusAndDetail(
+                status, "Corpo da requisição ausente ou JSON malformado");
+        body.setTitle("Requisição inválida");
+
+        return handleExceptionInternal(ex, body, headers, status, request);
+    }
+
+    @Override
+    protected ResponseEntity<Object> handleMethodArgumentNotValid(
+            MethodArgumentNotValidException ex, HttpHeaders headers,
+            HttpStatusCode status, WebRequest request) {
+
         List<CampoInvalido> campos = ex.getBindingResult().getFieldErrors().stream()
                 .map(e -> new CampoInvalido(e.getField(), e.getDefaultMessage()))
                 .toList();
 
-        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(
+        ProblemDetail body = ProblemDetail.forStatusAndDetail(
                 HttpStatus.BAD_REQUEST, "Um ou mais campos são inválidos");
-        problemDetail.setTitle("Dados inválidos");
-        problemDetail.setProperty("campos", campos);
-        return problemDetail;
+        body.setTitle("Dados inválidos");
+        body.setProperty("campos", campos);
+
+        return handleExceptionInternal(ex, body, headers, status, request);
     }
+
 }
