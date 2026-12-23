@@ -1,4 +1,4 @@
-package br.com.meubarbeiro.meubarbeiro.dto.request;
+package br.com.meubarbeiro.meubarbeiro.dto.response;
 
 public record UnidadeResponse(
         Long id,

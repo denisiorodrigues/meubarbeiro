@@ -27,7 +27,7 @@ public class Endereco {
     @Column(nullable = false, length = 8)
     private String cep;
 
-    protected Endereco(){} // Exigio pelo JPA
+    protected Endereco(){} // Exigido pelo JPA
 
     public Endereco(String logradouro, String numero, String complemento,
                     String bairro, String cidade, String uf, String cep) {

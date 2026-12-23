@@ -1,7 +1,7 @@
 package br.com.meubarbeiro.meubarbeiro.service;
 
 import br.com.meubarbeiro.meubarbeiro.dto.request.UnidadeRequest;
-import br.com.meubarbeiro.meubarbeiro.dto.request.UnidadeResponse;
+import br.com.meubarbeiro.meubarbeiro.dto.response.UnidadeResponse;
 import br.com.meubarbeiro.meubarbeiro.entity.Unidade;
 import br.com.meubarbeiro.meubarbeiro.mapper.UnidadeMapper;
 import br.com.meubarbeiro.meubarbeiro.repository.UnidadeRepository;

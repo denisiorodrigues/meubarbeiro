@@ -1,6 +1,6 @@
 package br.com.meubarbeiro.meubarbeiro.controller;
 
-import br.com.meubarbeiro.meubarbeiro.dto.request.UnidadeResponse;
+import br.com.meubarbeiro.meubarbeiro.dto.response.UnidadeResponse;
 import br.com.meubarbeiro.meubarbeiro.service.UnidadeService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -9,6 +9,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import static org.hamcrest.Matchers.endsWith;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
@@ -48,7 +49,7 @@ class UnidadeControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(JSON_VALIDO))
                 .andExpect(status().isCreated())
-                .andExpect(header().exists("Location"))
+                .andExpect(header().string("Location", endsWith("/api/unidades/1")))
                 .andExpect(jsonPath("$.id").value(1))
                 .andExpect(jsonPath("$.ativa").value(true));
     }
@@ -81,7 +82,7 @@ class UnidadeControllerTest {
     }
 
     @Test
-    void ufECpeInvalidosListamAmbosOsCampos() throws Exception {
+    void ufECepInvalidosListamAmbosOsCampos() throws Exception {
         String jsonComCepEUfInvalidos = JSON_VALIDO.replace("\"CE\"", "\"CEA\"")
                 .replace("\"60000000\"", "\"6000\"");
 

@@ -1,7 +1,7 @@
 package br.com.meubarbeiro.meubarbeiro.controller;
 
 import br.com.meubarbeiro.meubarbeiro.dto.request.UnidadeRequest;
-import br.com.meubarbeiro.meubarbeiro.dto.request.UnidadeResponse;
+import br.com.meubarbeiro.meubarbeiro.dto.response.UnidadeResponse;
 import br.com.meubarbeiro.meubarbeiro.service.UnidadeService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
@@ -26,7 +26,7 @@ public class UnidadeController {
     public ResponseEntity<UnidadeResponse> criar(@Valid @RequestBody UnidadeRequest request) {
         UnidadeResponse response = service.criar(request);
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
-                .path("{id}")
+                .path("/{id}")
                 .buildAndExpand(response.id())
                 .toUri();
         return ResponseEntity.created(location).body(response);
