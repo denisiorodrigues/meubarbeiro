@@ -1,9 +1,12 @@
 # Configurações comuns a todos os ambientes.
 # Configurações específicas ficam em application-{perfil}.yml.
-
 spring:
   application:
     name: meubarbeiro
+
+  web:
+    locale: pt_BR
+    locale-resolver: fixed
 
   # Sem perfil padrão de propósito (D22): sem SPRING_PROFILES_ACTIVE a aplicação não sobe.
   # ./gradlew bootRun e ./gradlew test ativam o perfil dev (ver build.gradle).

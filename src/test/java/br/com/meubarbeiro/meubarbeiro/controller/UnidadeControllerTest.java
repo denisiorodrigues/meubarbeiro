@@ -35,7 +35,7 @@ class UnidadeControllerTest {
                 "cidade": "Fortaleza",
                 "uf": "CE",
                 "cep": "60000000",
-                "telefone": "85999999999"
+                "telefone": "+5585999999999"
             }
             """;
 

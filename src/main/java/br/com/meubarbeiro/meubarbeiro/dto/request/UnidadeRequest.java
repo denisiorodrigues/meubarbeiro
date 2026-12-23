@@ -5,7 +5,7 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 public record UnidadeRequest(
-        @NotBlank @Size(max = 150) String nome,
+        @NotBlank @Size(min= 3, max = 150) String nome,
         @NotBlank @Size(max = 200) String logradouro,
         @NotBlank @Size(max = 10) String numero,
         @Size(max = 100) String complemento,

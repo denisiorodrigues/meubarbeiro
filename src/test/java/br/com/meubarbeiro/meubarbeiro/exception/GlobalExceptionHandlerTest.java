@@ -46,4 +46,15 @@ public class GlobalExceptionHandlerTest {
                 .andExpect(status().isUnsupportedMediaType())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
     }
+
+    @Test
+    void campoEmBrancoRetornoEmPortugues() throws Exception {
+        mvc.perform(post("/api/unidades")
+                        .header("Accept-Language", "en")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.campos[?(@.campo == 'nome')].mensagem")
+                        .value("não deve estar em branco"));
+    }
 }
