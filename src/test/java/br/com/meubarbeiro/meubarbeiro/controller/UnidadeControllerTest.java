@@ -9,11 +9,10 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.endsWith;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
-
-import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -43,7 +42,7 @@ class UnidadeControllerTest {
     void cadastraRetorna201ComIdEAtiva() throws Exception {
         when(service.criar(any())).thenReturn(new UnidadeResponse(
                 1L, "Unidade Centro", "Rua A", "100", "Sala 2",
-                "Centro", "Fortaleza", "CE", "60000000", "85999999999", true));
+                "Centro", "Fortaleza", "CE", "60000000", "+5585999999999", true));
 
         mvc.perform(post("/api/unidades")
                         .contentType(MediaType.APPLICATION_JSON)
