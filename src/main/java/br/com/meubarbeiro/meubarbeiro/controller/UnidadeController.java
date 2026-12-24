@@ -5,13 +5,11 @@ import br.com.meubarbeiro.meubarbeiro.dto.response.UnidadeResponse;
 import br.com.meubarbeiro.meubarbeiro.service.UnidadeService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.net.URI;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/unidades")
@@ -30,5 +28,15 @@ public class UnidadeController {
                 .buildAndExpand(response.id())
                 .toUri();
         return ResponseEntity.created(location).body(response);
+    }
+
+    @GetMapping
+    public List<UnidadeResponse> listar() {
+        return service.listar();
+    }
+
+    @GetMapping("/{id}")
+    public UnidadeResponse buscar(@PathVariable Long id) {
+        return service.buscar(id);
     }
 }

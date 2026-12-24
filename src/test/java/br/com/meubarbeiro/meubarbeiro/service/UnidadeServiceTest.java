@@ -2,7 +2,9 @@ package br.com.meubarbeiro.meubarbeiro.service;
 
 import br.com.meubarbeiro.meubarbeiro.dto.request.UnidadeRequest;
 import br.com.meubarbeiro.meubarbeiro.dto.response.UnidadeResponse;
+import br.com.meubarbeiro.meubarbeiro.entity.Endereco;
 import br.com.meubarbeiro.meubarbeiro.entity.Unidade;
+import br.com.meubarbeiro.meubarbeiro.exception.RecursoNaoEncontradoException;
 import br.com.meubarbeiro.meubarbeiro.mapper.UnidadeMapper;
 import br.com.meubarbeiro.meubarbeiro.repository.UnidadeRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -11,7 +13,11 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.List;
+import java.util.Optional;
+
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -61,5 +67,39 @@ class UnidadeServiceTest {
         assertThat(resp.complemento()).isEqualTo("Sala 2");
         assertThat(resp.logradouro()).isEqualTo("Rua A");
         assertThat(resp.uf()).isEqualTo("CE");
+    }
+
+    @Test
+    void buscarExistenteRetornaUnidade(){
+        Unidade unidade = new Unidade("Unidade Centro", "85999999999",
+                new Endereco("Rua A", "100", "Sala 2", "Centro","Fortaleza", "CE", "60000000"));
+
+        when(repository.findById(1L)).thenReturn(Optional.of(unidade));
+
+        UnidadeResponse response = service.buscar(1L);
+
+        assertThat(response.nome()).isEqualTo("Unidade Centro");
+    }
+
+    @Test
+    void buscarInexistenteLancaNaoEncontrado() {
+        when(repository.findById(99L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.buscar(99L))
+                .isInstanceOf(RecursoNaoEncontradoException.class);
+    }
+
+    @Test
+    void listarRetornaTodasMapeadas() {
+        Unidade u1 = new Unidade("Centro", "111",
+                new Endereco("R1", "1", null, "B1", "C1", "CE", "60000000"));
+        Unidade u2 = new Unidade("Norte", "222",
+                new Endereco("R2", "2", null, "B2", "C2", "CE", "60000001"));
+
+        when(repository.findAll()).thenReturn(List.of(u1, u2));
+
+        assertThat(service.listar())
+                .extracting(UnidadeResponse::nome)
+                .containsExactly("Centro", "Norte");
     }
 }

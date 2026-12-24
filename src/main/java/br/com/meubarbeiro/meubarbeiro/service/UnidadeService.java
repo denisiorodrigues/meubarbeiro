@@ -3,10 +3,13 @@ package br.com.meubarbeiro.meubarbeiro.service;
 import br.com.meubarbeiro.meubarbeiro.dto.request.UnidadeRequest;
 import br.com.meubarbeiro.meubarbeiro.dto.response.UnidadeResponse;
 import br.com.meubarbeiro.meubarbeiro.entity.Unidade;
+import br.com.meubarbeiro.meubarbeiro.exception.RecursoNaoEncontradoException;
 import br.com.meubarbeiro.meubarbeiro.mapper.UnidadeMapper;
 import br.com.meubarbeiro.meubarbeiro.repository.UnidadeRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
 
 @Service
 public class UnidadeService {
@@ -23,5 +26,22 @@ public class UnidadeService {
         Unidade nova = mapper.paraEntidade(unidadeRequest);
         Unidade salva = repository.save(nova);
         return mapper.paraResponse(salva);
+    }
+
+    @Transactional(readOnly = true)
+    public List<UnidadeResponse> listar() {
+        return repository.findAll().stream()
+                .map(mapper::paraResponse )
+                .toList();
+    }
+
+    @Transactional
+    public UnidadeResponse buscar(Long id) {
+        return mapper.paraResponse(buscarEntidade(id));
+    }
+
+    private Unidade buscarEntidade(Long id) {
+        return repository.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Unidade " + id + " não encontrada"));
     }
 }

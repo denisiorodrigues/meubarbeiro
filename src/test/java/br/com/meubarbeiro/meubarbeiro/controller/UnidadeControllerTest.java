@@ -1,6 +1,7 @@
 package br.com.meubarbeiro.meubarbeiro.controller;
 
 import br.com.meubarbeiro.meubarbeiro.dto.response.UnidadeResponse;
+import br.com.meubarbeiro.meubarbeiro.exception.RecursoNaoEncontradoException;
 import br.com.meubarbeiro.meubarbeiro.service.UnidadeService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -9,10 +10,13 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.util.List;
+
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.endsWith;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -90,5 +94,37 @@ class UnidadeControllerTest {
                     .content(jsonComCepEUfInvalidos))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.campos[*].campo", containsInAnyOrder("uf", "cep")));
+    }
+
+    @Test
+    void buscarPorIdRetorna200() throws Exception {
+        when(service.buscar(1L)).thenReturn(new UnidadeResponse(1L, "Unidade Centro", "Rua A", "100", "Sala 2", "Centro",
+                "Fortaleza", "CE", "60000000", "+5585999999999", true));
+
+        mvc.perform(get("/api/unidades/1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(1))
+                .andExpect(jsonPath("$.nome").value("Unidade Centro"));
+    }
+
+    @Test
+    void buscarPorIdInexistenteRetorna404() throws Exception {
+        when(service.buscar(99L)).thenThrow(new RecursoNaoEncontradoException("Unidade 99 não encontrada"));
+
+        mvc.perform(get("/api/unidades/99"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void listaRetorna200ComLista() throws Exception {
+        when(service.listar()).thenReturn(List.of(
+                new UnidadeResponse(1L, "Centro", "R1", "1", null, "B1", "C1", "CE", "60000000", "111", true),
+                new UnidadeResponse(2L, "Norte", "R2", "2", null, "B2", "C2", "CE", "60000001", "222", true)));
+
+        mvc.perform(get("/api/unidades"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isArray())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].nome").value("Centro"));
     }
 }
