@@ -107,4 +107,32 @@ class UnidadeServiceTest {
                 .extracting(UnidadeResponse::nome)
                 .containsExactly("Centro", "Norte");
     }
+
+    @Test
+    void atualizaUnidadeExistente() {
+        Endereco enderecoExistente = new Endereco("Rua A", "100", "Sala 2", "Centro", "Fortaleza", "CE", "60000000");
+        Unidade unidadeExistente = new Unidade("Unidade Centro", "+5585999999999", enderecoExistente);
+        UnidadeRequest requestAtualizado = new UnidadeRequest(
+                "Unidade Atualizada", "+5585998887777", "Rua B", "200", "Sala 3",
+                "Aldeota", "Fortaleza", "CE", "60000001");
+
+        when(repository.findById(1L)).thenReturn(Optional.of(unidadeExistente));
+        
+        UnidadeResponse responseAtualizado = service.atualizar(1L, requestAtualizado);
+
+        assertThat(responseAtualizado.nome()).isEqualTo("Unidade Atualizada");
+        assertThat(unidadeExistente.getNome()).isEqualTo("Unidade Atualizada");
+    }
+
+    @Test
+    void atualizarInexistenteLancaNaoEncontrado() throws Exception{
+        when(repository.findById(99L)).thenReturn(Optional.empty());
+
+        UnidadeRequest requestAtualizado = new UnidadeRequest(
+                "Unidade Atualizada", "+5585998887777", "Rua B", "200", "Sala 3",
+                "Aldeota", "Fortaleza", "CE", "60000001");
+
+        assertThatThrownBy(() -> service.atualizar(99L, requestAtualizado))
+                .isInstanceOf(RecursoNaoEncontradoException.class);
+    }
 }

@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -134,5 +135,29 @@ class UnidadeControllerTest {
                 .andExpect(jsonPath("$.content").isArray())
                 .andExpect(jsonPath("$.content.length()").value(2))
                 .andExpect(jsonPath("$.content[0].nome").value("Centro"));
+    }
+
+    @Test
+    void atualizaExistenteRetorna200() throws Exception {
+        when(service.atualizar(any(Long.class), any())).thenReturn(new UnidadeResponse(
+                1L, "Unidade Atualizada", "Rua B", "200", "Sala 3",
+                "Aldeota", "Fortaleza", "CE", "60000001", "+5585998887777", true));
+
+        mvc.perform(put("/api/unidades/1")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(JSON_VALIDO))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(1))
+                .andExpect(jsonPath("$.nome").value("Unidade Atualizada"));
+    }
+
+    @Test
+    void atualizarInexistenteRetorna404() throws Exception {
+        when(service.atualizar(any(Long.class), any())).thenThrow(new RecursoNaoEncontradoException("Unidade 99 não encontrada"));
+
+        mvc.perform(put("/api/unidades/99")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(JSON_VALIDO))
+                .andExpect(status().isNotFound());
     }
 }
