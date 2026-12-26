@@ -9,7 +9,7 @@ import org.springframework.context.annotation.Configuration;
 public class OpenApiConfig {
 
     @Bean
-    public OpenAPI meubarbeiroOpenAPI(){
+    OpenAPI meubarbeiroOpenAPI(){
         return new OpenAPI().info(new Info()
                 .title("Meu Barbeiro API")
                 .version("v1")
