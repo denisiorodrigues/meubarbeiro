@@ -40,6 +40,20 @@ public class UnidadeService {
         return mapper.paraResponse(buscarEntidade(id));
     }
 
+    /**
+     * Dirty checking na prática, e é o ponto mais importante desta etapa. 
+     * Note o que não tem: não há repository.save(u). 
+     * Por quê? O buscarEntidade trouxe a u de dentro da transação (@Transactional), então ela é uma entidade gerenciada — o Hibernate está "vigiando" ela.
+     * Quando o mapper.atualizar muda o nome, o telefone e o endereço, o Hibernate percebe a diferença e, no commit da transação, dispara o UPDATE sozinho.
+     * Você descreve a mudança no objeto; o framework persiste. E o buscarEntidade reaproveitado te dá o 404 de graça se o id não existir.
+     */
+    @Transactional
+    public UnidadeResponse atualizar(Long id, UnidadeRequest unidadeRequest) {
+        Unidade unidade = buscarEntidade(id);
+        mapper.atualizar(unidade, unidadeRequest);
+        return mapper.paraResponse(unidade);
+    }
+
     private Unidade buscarEntidade(Long id) {
         return repository.findById(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Unidade " + id + " não encontrada"));

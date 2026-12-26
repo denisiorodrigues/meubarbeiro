@@ -12,6 +12,10 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.net.URI;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.PathVariable;
+
 
 @RestController
 @RequestMapping("/api/unidades")
@@ -40,5 +44,10 @@ public class UnidadeController {
     @GetMapping("/{id}")
     public UnidadeResponse buscar(@PathVariable Long id) {
         return service.buscar(id);
+    }
+
+    @PutMapping("/{id}")
+    public UnidadeResponse putMethodName(@PathVariable Long id, @Valid @RequestBody UnidadeRequest request) {
+        return service.atualizar(id, request);
     }
 }

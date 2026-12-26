@@ -8,17 +8,9 @@ import org.springframework.stereotype.Component;
 
 @Component
 public class UnidadeMapper {
-    public Unidade paraEntidade(UnidadeRequest request){
-        Endereco endereco = new Endereco(
-                request.logradouro(),
-                request.numero(),
-                request.complemento(),
-                request.bairro(),
-                request.cidade(),
-                request.uf(),
-                request.cep());
 
-        return new Unidade(request.nome(), request.telefone(), endereco);
+    public Unidade paraEntidade(UnidadeRequest request){
+        return new Unidade(request.nome(), request.telefone(), paraEndereco(request));
     }
 
     public UnidadeResponse paraResponse(Unidade unidade){
@@ -27,5 +19,16 @@ public class UnidadeMapper {
                 endereco.getLogradouro(), endereco.getNumero(), endereco.getComplemento(),
                 endereco.getBairro(), endereco.getCidade(), endereco.getUf(), endereco.getCep(),
                 unidade.getTelefone(), unidade.isAtiva());
+    }
+
+    public void atualizar(Unidade unidade, UnidadeRequest request){
+        unidade.setNome(request.nome());
+        unidade.setTelefone(request.telefone());
+        unidade.setEndereco(paraEndereco(request));
+    }
+
+    private Endereco paraEndereco(UnidadeRequest request){
+        return new Endereco(request.logradouro(), request.numero(), request.complemento(),
+                request.bairro(), request.cidade(), request.uf(), request.cep());
     }
 }
