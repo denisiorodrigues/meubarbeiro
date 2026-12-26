@@ -12,6 +12,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 
 import java.util.List;
 import java.util.Optional;
@@ -95,10 +98,12 @@ class UnidadeServiceTest {
                 new Endereco("R1", "1", null, "B1", "C1", "CE", "60000000"));
         Unidade u2 = new Unidade("Norte", "222",
                 new Endereco("R2", "2", null, "B2", "C2", "CE", "60000001"));
+        
+        Pageable pageable = PageRequest.of(0, 20);
+        
+        when(repository.findAll(pageable)).thenReturn(new PageImpl<>(List.of(u1, u2)));
 
-        when(repository.findAll()).thenReturn(List.of(u1, u2));
-
-        assertThat(service.listar())
+        assertThat(service.listar(pageable))
                 .extracting(UnidadeResponse::nome)
                 .containsExactly("Centro", "Norte");
     }

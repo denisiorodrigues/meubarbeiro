@@ -1,24 +1,30 @@
 package br.com.meubarbeiro.meubarbeiro.controller;
 
-import br.com.meubarbeiro.meubarbeiro.dto.response.UnidadeResponse;
-import br.com.meubarbeiro.meubarbeiro.exception.RecursoNaoEncontradoException;
-import br.com.meubarbeiro.meubarbeiro.service.UnidadeService;
-import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
-import org.springframework.http.MediaType;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.web.servlet.MockMvc;
-
-import java.util.List;
-
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.endsWith;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+
+import br.com.meubarbeiro.meubarbeiro.dto.response.UnidadeResponse;
+import br.com.meubarbeiro.meubarbeiro.exception.RecursoNaoEncontradoException;
+import br.com.meubarbeiro.meubarbeiro.service.UnidadeService;
 
 @WebMvcTest(UnidadeController.class)
 class UnidadeControllerTest {
@@ -117,14 +123,16 @@ class UnidadeControllerTest {
 
     @Test
     void listaRetorna200ComLista() throws Exception {
-        when(service.listar()).thenReturn(List.of(
+        Page<UnidadeResponse> pagina = new PageImpl<>(List.of(
                 new UnidadeResponse(1L, "Centro", "R1", "1", null, "B1", "C1", "CE", "60000000", "111", true),
                 new UnidadeResponse(2L, "Norte", "R2", "2", null, "B2", "C2", "CE", "60000001", "222", true)));
+        
+        when(service.listar(any(Pageable.class))).thenReturn(pagina);
 
         mvc.perform(get("/api/unidades"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$").isArray())
-                .andExpect(jsonPath("$.length()").value(2))
-                .andExpect(jsonPath("$[0].nome").value("Centro"));
+                .andExpect(jsonPath("$.content").isArray())
+                .andExpect(jsonPath("$.content.length()").value(2))
+                .andExpect(jsonPath("$.content[0].nome").value("Centro"));
     }
 }
