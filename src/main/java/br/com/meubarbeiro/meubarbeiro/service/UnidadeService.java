@@ -6,6 +6,8 @@ import br.com.meubarbeiro.meubarbeiro.entity.Unidade;
 import br.com.meubarbeiro.meubarbeiro.exception.RecursoNaoEncontradoException;
 import br.com.meubarbeiro.meubarbeiro.mapper.UnidadeMapper;
 import br.com.meubarbeiro.meubarbeiro.repository.UnidadeRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,10 +31,8 @@ public class UnidadeService {
     }
 
     @Transactional(readOnly = true)
-    public List<UnidadeResponse> listar() {
-        return repository.findAll().stream()
-                .map(mapper::paraResponse )
-                .toList();
+    public Page<UnidadeResponse> listar(Pageable pageable) {
+        return repository.findAll(pageable).map(mapper::paraResponse );
     }
 
     @Transactional

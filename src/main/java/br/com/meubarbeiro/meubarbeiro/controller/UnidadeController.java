@@ -4,12 +4,14 @@ import br.com.meubarbeiro.meubarbeiro.dto.request.UnidadeRequest;
 import br.com.meubarbeiro.meubarbeiro.dto.response.UnidadeResponse;
 import br.com.meubarbeiro.meubarbeiro.service.UnidadeService;
 import jakarta.validation.Valid;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.net.URI;
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/unidades")
@@ -31,8 +33,8 @@ public class UnidadeController {
     }
 
     @GetMapping
-    public List<UnidadeResponse> listar() {
-        return service.listar();
+    public Page<UnidadeResponse> listar(@PageableDefault(size = 3, sort = "nome") Pageable pageable) {
+        return service.listar(pageable);
     }
 
     @GetMapping("/{id}")
