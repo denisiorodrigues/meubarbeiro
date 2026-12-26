@@ -189,7 +189,7 @@ O script não sobrescreve um `.env` que já tenha conteúdo. Para gerar de novo:
 | `.env` com permissão `600` | `scripts/setup-env.sh` | Outros usuários da máquina lerem o arquivo |
 | Porta publicada em `127.0.0.1` | `docker-compose.yml` | Acesso ao banco pela rede (o Docker ignora o firewall `ufw`) |
 | Usuário da aplicação sem superpoderes | `docker/postgres/init/01-create-app-user.sh` | Um bug ou injeção de SQL afeta só o schema `meubarbeiro` |
-| Sem perfil padrão | `application.yml` + `build.gradle` | O `.jar` subir em dev (`create-drop`) por esquecimento |
+| Sem perfil padrão | `application.yml` + `build.gradle` | O `.jar` subir com a configuração de dev por esquecimento |
 | Secret scanning e push protection | GitHub (já ativos) | Push de tokens e chaves conhecidos |
 
 ### Usuário da aplicação (privilégio mínimo)
@@ -218,9 +218,10 @@ A aplicação **não tem perfil padrão**. O perfil `dev` é ativado assim:
 
 - `./gradlew bootRun` e `./gradlew test`: automaticamente (configurado no `build.gradle`);
 - IntelliJ, rodando a classe principal (botão ▶): configure uma vez, como mostrado abaixo;
+- VS Code, pelo **Run and Debug**: configure uma vez no `launch.json`, como mostrado abaixo;
 - outros casos: `SPRING_PROFILES_ACTIVE=dev`.
 
-Sem perfil, a aplicação falha com `Failed to configure a DataSource`. Isso é de propósito: impede que o `.jar` suba como dev (com `create-drop`) por esquecimento.
+Sem perfil, a aplicação falha com `Failed to configure a DataSource`. Isso é de propósito: impede que o `.jar` suba com a configuração de dev por esquecimento.
 
 #### Configurando o IntelliJ
 
@@ -229,11 +230,24 @@ Sem perfil, a aplicação falha com `Failed to configure a DataSource`. Isso é 
 3. **Working directory**: deixe a raiz do projeto (o padrão), porque o `.env` é lido de lá.
 4. **OK** e rode. O log deve mostrar `The following 1 profile is active: "dev"` e `HikariPool-1 - Start completed`.
 
+#### Configurando o VS Code
+
+1. Abra o `.vscode/launch.json`. Se ele não existir: **Run and Debug → create a launch.json file**.
+2. Na configuração da `MeubarbeiroApplication`, adicione a linha `env`:
+   ```json
+   "cwd": "${workspaceFolder}",
+   "envFile": "${workspaceFolder}/.env",
+   "env": { "SPRING_PROFILES_ACTIVE": "dev" }
+   ```
+3. Rode por essa configuração. O log deve mostrar as mesmas mensagens do passo 4 do IntelliJ.
+
+> O `.vscode/` está no `.gitignore`: cada pessoa configura na própria máquina.
+
 ### Erros comuns
 
 | Erro | Causa | Solução |
 |---|---|---|
-| `Failed to configure a DataSource ... (no profiles are currently active)` | Rodou sem o perfil `dev` (IDE ou `.jar`) | Active profiles `dev` na IDE ou `SPRING_PROFILES_ACTIVE=dev` |
+| `Failed to configure a DataSource ... (no profiles are currently active)` | Rodou sem o perfil `dev` (IDE ou `.jar`) | Active profiles `dev` no IntelliJ, `env` no `launch.json` do VS Code ou `SPRING_PROFILES_ACTIVE=dev` |
 | `Could not resolve placeholder 'DB_PASSWORD'` | `.env` ausente, ou working directory fora da raiz do projeto | `./scripts/setup-env.sh` e working directory = raiz do projeto |
 | `password authentication failed for user "meubarbeiro_app"` | `.env` regerado depois de o volume do banco ter sido criado | `docker compose down -v && docker compose up -d` (apaga os dados locais) |
 | `Connection refused` | Banco parado ou porta diferente da do `.env` | `docker compose up -d` e conferir `DB_PORT` |
@@ -261,7 +275,7 @@ A senha do banco de produção nunca entra no repositório.
 
 ### Sem valor padrão para segredos
 
-No `application-dev.yml`, o padrão `${DB_PASSWORD:meubarbeiro}` é conveniente. Em produção, ele é perigoso: se alguém esquecer de definir a variável, a aplicação sobe com uma senha fraca e conhecida. Por isso o `application-prod.yml` usa as variáveis **sem padrão**:
+Um valor padrão para a senha, como `${DB_PASSWORD:meubarbeiro}`, é perigoso: se alguém esquecer de definir a variável, a aplicação sobe com uma senha fraca e conhecida. Por isso o `application-dev.yml` já usa `${DB_PASSWORD}` sem padrão. Em produção, o `application-prod.yml` (ainda não criado) deve fazer o mesmo com **todas** as variáveis do banco:
 
 ```yaml
 # application-prod.yml
@@ -290,7 +304,7 @@ Na plataforma, defina:
 SPRING_PROFILES_ACTIVE=prod
 ```
 
-> O projeto não tem perfil padrão (D22). Se o `SPRING_PROFILES_ACTIVE=prod` for esquecido, a aplicação **não sobe**, em vez de subir como dev com `create-drop`.
+> O projeto não tem perfil padrão (D22). Se o `SPRING_PROFILES_ACTIVE=prod` for esquecido, a aplicação **não sobe**, em vez de subir com a configuração de dev.
 
 ### Resumo: dev × produção
 
@@ -299,7 +313,7 @@ SPRING_PROFILES_ACTIVE=prod
 | Onde ficam os valores | `.env` local, gerado por script | Painel ou secrets da plataforma |
 | Senha | Aleatória, só no `.env` local | Forte, gerada, só na plataforma |
 | Falta de senha | Não sobe (as outras variáveis têm padrão) | Aplicação não sobe |
-| `ddl-auto` | `create-drop` | `validate` + Flyway |
+| `ddl-auto` | `validate` + Flyway | `validate` + Flyway |
 | `show-sql` / log | ligado / `debug` | desligado / `info` |
 | Banco | Container do `docker-compose.yml` | Banco gerenciado (RDS, Neon, Supabase...) ou container com volume e backup |
 
