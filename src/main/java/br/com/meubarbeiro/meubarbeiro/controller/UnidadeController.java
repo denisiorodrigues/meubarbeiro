@@ -47,7 +47,7 @@ public class UnidadeController {
     }
 
     @PutMapping("/{id}")
-    public UnidadeResponse putMethodName(@PathVariable Long id, @Valid @RequestBody UnidadeRequest request) {
+    public UnidadeResponse atualizar(@PathVariable Long id, @Valid @RequestBody UnidadeRequest request) {
         return service.atualizar(id, request);
     }
 }
