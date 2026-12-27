@@ -50,4 +50,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         problemDetail.setTitle("Recurso não encontrado");
         return problemDetail;
     }
+
+    @ExceptionHandler(RegraDeNegocioException.class)
+    public ProblemDetail tratarRegraDeNegocio(RegraDeNegocioException ex) {
+        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+        problemDetail.setTitle("Conflito com regra de negócio");
+        return problemDetail;
+    }
 }

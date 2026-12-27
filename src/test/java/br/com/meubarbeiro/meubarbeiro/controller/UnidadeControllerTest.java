@@ -3,8 +3,10 @@ package br.com.meubarbeiro.meubarbeiro.controller;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.endsWith;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -25,6 +27,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import br.com.meubarbeiro.meubarbeiro.dto.response.UnidadeResponse;
 import br.com.meubarbeiro.meubarbeiro.exception.RecursoNaoEncontradoException;
+import br.com.meubarbeiro.meubarbeiro.exception.RegraDeNegocioException;
 import br.com.meubarbeiro.meubarbeiro.service.UnidadeService;
 
 @WebMvcTest(UnidadeController.class)
@@ -159,5 +162,26 @@ class UnidadeControllerTest {
                     .contentType(MediaType.APPLICATION_JSON)
                     .content(JSON_VALIDO))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void desativarRetorna204() throws Exception {
+        mvc.perform(patch("/api/unidades/1/desativar"))
+                .andExpect(status().isNoContent());
+    }
+
+    /**
+     * (Imports: static ...MockMvcRequestBuilders.patch e static org.mockito.Mockito.doThrow.) 
+     * Detalhe pra fixar: como desativar é void, o padrão when(...).thenReturn(...) não serve — 
+     * pra mockar o lançamento de um void, usa-se doThrow(...).when(service).desativar(1L)
+     */
+    @Test
+    void desativarComAgendamentoRetorna409() throws Exception {
+        
+        doThrow(new RegraDeNegocioException("RN12."))
+                .when(service).desativar(1L);
+
+        mvc.perform(patch("/api/unidades/1/desativar"))
+                .andExpect(status().isConflict());
     }
 }

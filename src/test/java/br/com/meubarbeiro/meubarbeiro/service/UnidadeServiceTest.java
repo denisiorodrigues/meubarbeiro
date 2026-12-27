@@ -5,6 +5,7 @@ import br.com.meubarbeiro.meubarbeiro.dto.response.UnidadeResponse;
 import br.com.meubarbeiro.meubarbeiro.entity.Endereco;
 import br.com.meubarbeiro.meubarbeiro.entity.Unidade;
 import br.com.meubarbeiro.meubarbeiro.exception.RecursoNaoEncontradoException;
+import br.com.meubarbeiro.meubarbeiro.exception.RegraDeNegocioException;
 import br.com.meubarbeiro.meubarbeiro.mapper.UnidadeMapper;
 import br.com.meubarbeiro.meubarbeiro.repository.UnidadeRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -27,14 +28,16 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class UnidadeServiceTest {
+    
     @Mock UnidadeRepository repository;
+    @Mock AgendamentoGateway agendamentoGateway;
 
     UnidadeMapper mapper = new UnidadeMapper();
     UnidadeService service;
 
     @BeforeEach
     void setup(){
-        service = new UnidadeService(repository, mapper);
+        service = new UnidadeService(repository, mapper, agendamentoGateway);
     }
 
     @Test
@@ -133,6 +136,41 @@ class UnidadeServiceTest {
                 "Aldeota", "Fortaleza", "CE", "60000001");
 
         assertThatThrownBy(() -> service.atualizar(99L, requestAtualizado))
+                .isInstanceOf(RecursoNaoEncontradoException.class);
+    }
+
+    @Test
+    void desativaQuandoNaoHaAgendamentoFuturo() throws Exception {
+        Unidade unidade = new Unidade("Unidade Centro", "+5585999999999",
+                new Endereco("Rua A", "100", "Sala 2", "Centro","Fortaleza", "CE", "60000000"));
+
+        when(repository.findById(1L)).thenReturn(Optional.of(unidade));
+        when(agendamentoGateway.existeAgendamentoParaUnidade(1L)).thenReturn(false);
+
+        service.desativar(1L);
+
+        assertThat(unidade.isAtiva()).isFalse();
+    }
+
+    @Test
+    void naoDesativaQuandoHaAgendamentoFuturo() throws Exception {
+        Unidade unidade = new Unidade("Unidade Centro", "+5585999999999",
+                new Endereco("Rua A", "100", "Sala 2", "Centro","Fortaleza", "CE", "60000000"));
+        
+        when(repository.findById(1L)).thenReturn(Optional.of(unidade));
+        when(agendamentoGateway.existeAgendamentoParaUnidade(1L)).thenReturn(true);
+
+        assertThatThrownBy(() -> service.desativar(1L))
+            .isInstanceOf(RegraDeNegocioException.class);
+        
+            assertThat(unidade.isAtiva()).isTrue();
+    }
+
+    @Test
+    void desativarInexistenteLancaNaoEncontrado() throws Exception {
+        when(repository.findById(99L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.desativar(99L))
                 .isInstanceOf(RecursoNaoEncontradoException.class);
     }
 }

@@ -4,6 +4,7 @@ import br.com.meubarbeiro.meubarbeiro.dto.request.UnidadeRequest;
 import br.com.meubarbeiro.meubarbeiro.dto.response.UnidadeResponse;
 import br.com.meubarbeiro.meubarbeiro.entity.Unidade;
 import br.com.meubarbeiro.meubarbeiro.exception.RecursoNaoEncontradoException;
+import br.com.meubarbeiro.meubarbeiro.exception.RegraDeNegocioException;
 import br.com.meubarbeiro.meubarbeiro.mapper.UnidadeMapper;
 import br.com.meubarbeiro.meubarbeiro.repository.UnidadeRepository;
 import org.springframework.data.domain.Page;
@@ -17,10 +18,12 @@ import java.util.List;
 public class UnidadeService {
     private final UnidadeRepository repository;
     private final UnidadeMapper mapper;
+    private final AgendamentoGateway agendamentoGateway;
 
-    public UnidadeService(UnidadeRepository repository, UnidadeMapper mapper) {
+    public UnidadeService(UnidadeRepository repository, UnidadeMapper mapper, AgendamentoGateway agendamentoGateway) {
         this.repository = repository;
         this.mapper = mapper;
+        this.agendamentoGateway = agendamentoGateway;
     }
 
     @Transactional
@@ -51,6 +54,17 @@ public class UnidadeService {
     public UnidadeResponse atualizar(Long id, UnidadeRequest unidadeRequest) {
         Unidade unidade = buscarEntidade(id);
         mapper.atualizar(unidade, unidadeRequest);
+        return mapper.paraResponse(unidade);
+    }
+
+    @Transactional
+    public UnidadeResponse desativar(Long id) {
+        Unidade unidade = buscarEntidade(id);
+        if(agendamentoGateway.existeAgendamentoParaUnidade(id)){
+            throw new RegraDeNegocioException("unidade possui agendamentos futuros em aberto e não pode ser desativada.");
+        }
+        
+        unidade.desativar();
         return mapper.paraResponse(unidade);
     }
 
