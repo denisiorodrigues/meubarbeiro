@@ -189,7 +189,7 @@ O script não sobrescreve um `.env` que já tenha conteúdo. Para gerar de novo:
 | `.env` com permissão `600` | `scripts/setup-env.sh` | Outros usuários da máquina lerem o arquivo |
 | Porta publicada em `127.0.0.1` | `docker-compose.yml` | Acesso ao banco pela rede (o Docker ignora o firewall `ufw`) |
 | Usuário da aplicação sem superpoderes | `docker/postgres/init/01-create-app-user.sh` | Um bug ou injeção de SQL afeta só o schema `meubarbeiro` |
-| Sem perfil padrão | `application.yml` + `build.gradle` | O `.jar` subir em dev (`create-drop`) por esquecimento |
+| Sem perfil padrão | `application.yml` + `build.gradle` | O `.jar` subir com a configuração de dev por esquecimento |
 | Secret scanning e push protection | GitHub (já ativos) | Push de tokens e chaves conhecidos |
 
 ### Usuário da aplicação (privilégio mínimo)
@@ -218,9 +218,10 @@ A aplicação **não tem perfil padrão**. O perfil `dev` é ativado assim:
 
 - `./gradlew bootRun` e `./gradlew test`: automaticamente (configurado no `build.gradle`);
 - IntelliJ, rodando a classe principal (botão ▶): configure uma vez, como mostrado abaixo;
+- VS Code, pelo **Run and Debug**: configure uma vez no `launch.json`, como mostrado abaixo;
 - outros casos: `SPRING_PROFILES_ACTIVE=dev`.
 
-Sem perfil, a aplicação falha com `Failed to configure a DataSource`. Isso é de propósito: impede que o `.jar` suba como dev (com `create-drop`) por esquecimento.
+Sem perfil, a aplicação falha com `Failed to configure a DataSource`. Isso é de propósito: impede que o `.jar` suba com a configuração de dev por esquecimento.
 
 #### Configurando o IntelliJ
 
@@ -229,11 +230,24 @@ Sem perfil, a aplicação falha com `Failed to configure a DataSource`. Isso é 
 3. **Working directory**: deixe a raiz do projeto (o padrão), porque o `.env` é lido de lá.
 4. **OK** e rode. O log deve mostrar `The following 1 profile is active: "dev"` e `HikariPool-1 - Start completed`.
 
+#### Configurando o VS Code
+
+1. Abra o `.vscode/launch.json`. Se ele não existir: **Run and Debug → create a launch.json file**.
+2. Na configuração da `MeubarbeiroApplication`, adicione a linha `env`:
+   ```json
+   "cwd": "${workspaceFolder}",
+   "envFile": "${workspaceFolder}/.env",
+   "env": { "SPRING_PROFILES_ACTIVE": "dev" }
+   ```
+3. Rode por essa configuração. O log deve mostrar as mesmas mensagens do passo 4 do IntelliJ.
+
+> O `.vscode/` está no `.gitignore`: cada pessoa configura na própria máquina.
+
 ### Erros comuns
 
 | Erro | Causa | Solução |
 |---|---|---|
-| `Failed to configure a DataSource ... (no profiles are currently active)` | Rodou sem o perfil `dev` (IDE ou `.jar`) | Active profiles `dev` na IDE ou `SPRING_PROFILES_ACTIVE=dev` |
+| `Failed to configure a DataSource ... (no profiles are currently active)` | Rodou sem o perfil `dev` (IDE ou `.jar`) | Active profiles `dev` no IntelliJ, `env` no `launch.json` do VS Code ou `SPRING_PROFILES_ACTIVE=dev` |
 | `Could not resolve placeholder 'DB_PASSWORD'` | `.env` ausente, ou working directory fora da raiz do projeto | `./scripts/setup-env.sh` e working directory = raiz do projeto |
 | `password authentication failed for user "meubarbeiro_app"` | `.env` regerado depois de o volume do banco ter sido criado | `docker compose down -v && docker compose up -d` (apaga os dados locais) |
 | `Connection refused` | Banco parado ou porta diferente da do `.env` | `docker compose up -d` e conferir `DB_PORT` |
@@ -261,7 +275,7 @@ A senha do banco de produção nunca entra no repositório.
 
 ### Sem valor padrão para segredos
 
-No `application-dev.yml`, o padrão `${DB_PASSWORD:meubarbeiro}` é conveniente. Em produção, ele é perigoso: se alguém esquecer de definir a variável, a aplicação sobe com uma senha fraca e conhecida. Por isso o `application-prod.yml` usa as variáveis **sem padrão**:
+Um valor padrão para a senha, como `${DB_PASSWORD:meubarbeiro}`, é perigoso: se alguém esquecer de definir a variável, a aplicação sobe com uma senha fraca e conhecida. Por isso o `application-dev.yml` já usa `${DB_PASSWORD}` sem padrão. Em produção, o `application-prod.yml` (ainda não criado) deve fazer o mesmo com **todas** as variáveis do banco:
 
 ```yaml
 # application-prod.yml
@@ -290,7 +304,7 @@ Na plataforma, defina:
 SPRING_PROFILES_ACTIVE=prod
 ```
 
-> O projeto não tem perfil padrão (D22). Se o `SPRING_PROFILES_ACTIVE=prod` for esquecido, a aplicação **não sobe**, em vez de subir como dev com `create-drop`.
+> O projeto não tem perfil padrão (D22). Se o `SPRING_PROFILES_ACTIVE=prod` for esquecido, a aplicação **não sobe**, em vez de subir com a configuração de dev.
 
 ### Resumo: dev × produção
 
@@ -299,6 +313,222 @@ SPRING_PROFILES_ACTIVE=prod
 | Onde ficam os valores | `.env` local, gerado por script | Painel ou secrets da plataforma |
 | Senha | Aleatória, só no `.env` local | Forte, gerada, só na plataforma |
 | Falta de senha | Não sobe (as outras variáveis têm padrão) | Aplicação não sobe |
-| `ddl-auto` | `create-drop` | `validate` + Flyway |
+| `ddl-auto` | `validate` + Flyway | `validate` + Flyway |
 | `show-sql` / log | ligado / `debug` | desligado / `info` |
 | Banco | Container do `docker-compose.yml` | Banco gerenciado (RDS, Neon, Supabase...) ou container com volume e backup |
+
+---
+
+## Validação de entrada e tratamento de erros
+
+### O caminho de uma requisição inválida
+
+```
+POST /api/unidades  { "uf": "SPX", "cep": "123" }
+        │
+        ▼
+@Valid @RequestBody UnidadeRequest   →  Bean Validation confere @NotBlank, @Size, @Pattern...
+        │  falhou
+        ▼
+MethodArgumentNotValidException       →  o controller nem chega a executar
+        │
+        ▼
+@RestControllerAdvice                 →  procura um @ExceptionHandler para essa exceção
+        │
+        ▼
+400 Bad Request (ProblemDetail)       →  resposta padronizada com a lista de campos
+```
+
+### As peças
+
+| Peça | O que faz |
+|---|---|
+| `@Valid` | Pede ao Spring para validar o objeto recebido usando as anotações do DTO (`@NotBlank`, `@Size`, `@Pattern`...). |
+| `MethodArgumentNotValidException` | É **exatamente** o que o `@Valid` lança quando a validação de um `@RequestBody` falha. |
+| `BindingResult` | Vem dentro da exceção (`ex.getBindingResult()`) e carrega a lista de cada campo que falhou e sua mensagem. É daí que os campos são extraídos. |
+| `@RestControllerAdvice` | Classe que "escuta" as exceções de **todos** os controllers, num lugar só (`exception/GlobalExceptionHandler.java`). |
+| `@ExceptionHandler(MethodArgumentNotValidException.class)` | "Quando essa exceção específica subir de qualquer controller, chame este método." |
+| `ProblemDetail` | Formato padrão de erro HTTP (RFC 9457), já incluso no Spring. |
+
+### Exemplo
+
+```java
+@RestControllerAdvice
+public class GlobalExceptionHandler {
+
+    public record CampoInvalido(String campo, String mensagem) {}
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)   // sem esta linha, o método nunca é chamado
+    public ProblemDetail tratarValidacao(MethodArgumentNotValidException ex) {
+        List<CampoInvalido> campos = ex.getBindingResult().getFieldErrors().stream()
+                .map(e -> new CampoInvalido(e.getField(), e.getDefaultMessage()))
+                .toList();
+
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.BAD_REQUEST, "Um ou mais campos são inválidos");
+        problem.setTitle("Dados inválidos");
+        problem.setProperty("campos", campos);
+        return problem;
+    }
+}
+```
+
+- `getFieldErrors()`: um `FieldError` por regra que falhou. Um campo pode aparecer mais de uma vez se quebrar duas regras.
+- `e.getField()`: nome do campo no DTO (`uf`, `cep`...).
+- `e.getDefaultMessage()`: a mensagem da anotação (`message = "..."`) ou a padrão do Bean Validation.
+
+### Resposta gerada
+
+```json
+{
+  "type": "about:blank",
+  "title": "Dados inválidos",
+  "status": 400,
+  "detail": "Um ou mais campos são inválidos",
+  "instance": "/api/unidades",
+  "campos": [
+    { "campo": "uf",  "mensagem": "deve ter exatamente 2 letras maiúsculas" },
+    { "campo": "cep", "mensagem": "deve conter 8 digitos" }
+  ]
+}
+```
+
+### Cuidados
+
+- **Sem o `@ExceptionHandler` em cima do método**, o `@RestControllerAdvice` não sabe que ele existe. O Spring responde com o 400 padrão, sem a lista `campos`.
+- `@Valid` em **parâmetros simples** (`@PathVariable`, `@RequestParam` com `@Min`, `@NotBlank`...) lança outra exceção (`HandlerMethodValidationException`), que precisa de um handler próprio.
+- Escreva as mensagens das anotações em português (D23): elas vão direto para o cliente da API.
+
+---
+
+## Migrações com Flyway
+
+O **Flyway** versiona o esquema do banco junto com o código (D12). Cada mudança na estrutura do banco vira um arquivo SQL numerado, aplicado uma única vez, em ordem.
+
+### Como funciona no projeto
+
+```
+src/main/resources/db/migration/
+└── V1__create_unidade.sql      # cria a tabela unidade
+```
+
+- Nome do arquivo: `V<versão>__<descrição>.sql`, com **dois** sublinhados. Exemplo: `V2__create_usuario.sql`.
+- Ao subir, o Flyway confere a tabela `flyway_schema_history` e executa só as versões que ainda não rodaram.
+- Depois, o Hibernate (`ddl-auto: validate`, D17) só **confere** se as entidades batem com as tabelas. Se não baterem, a aplicação não sobe.
+
+### `ddl-auto`: quem manda no esquema
+
+| Valor | O que o Hibernate faz | Quando usar |
+|---|---|---|
+| `create-drop` | Cria as tabelas ao subir e **apaga ao parar** | Só para experimentar, sem Flyway |
+| `update` | Tenta alterar as tabelas sozinho | Evite: não remove colunas e esconde erros |
+| `validate` | Não altera nada, só confere | Com Flyway (é o caso do projeto) |
+| `none` | Nada | Quando outra ferramenta cuida de tudo |
+
+### Cuidados
+
+- **Nunca edite uma migração que já rodou.** O Flyway guarda um checksum de cada arquivo e recusa subir se ele mudar. Para alterar uma tabela, crie uma nova versão (`V2__...`).
+- `create-drop` junto com Flyway apaga as tabelas a cada parada. Foi o problema corrigido na HU01.
+- O nome do campo na entidade precisa bater com a coluna. `complomento` × `complemento` quebrou o `validate`.
+- No banco local, para começar do zero: `docker compose down -v && docker compose up -d`.
+
+---
+
+## `@Embeddable` e `@Embedded`: objetos de valor na entidade
+
+`Endereco` não tem tabela própria: seus campos ficam **na tabela `unidade`**. É um *objeto de valor*, que agrupa dados relacionados e não tem identidade (id).
+
+```java
+@Embeddable                    // Endereco pode ser "embutido" em entidades
+public class Endereco {
+    @Column(nullable = false, length = 200)
+    private String logradouro;
+    // numero, complemento, bairro, cidade, uf, cep...
+    protected Endereco() {}    // exigido pelo JPA
+}
+
+@Entity
+public class Unidade {
+    @Embedded                  // as colunas de Endereco entram na tabela unidade
+    private Endereco endereco;
+}
+```
+
+- **Vantagem:** o código fica organizado (`unidade.getEndereco().getCidade()`) sem criar outra tabela nem join.
+- **Construtor sem argumentos:** o JPA exige um. Ele pode ser `protected`, para ninguém criar um `Endereco` vazio por engano.
+- O mapper converte o DTO "achatado" (`UnidadeRequest` com `logradouro`, `cidade`...) no objeto `Endereco`, e o inverso no `UnidadeResponse`.
+
+---
+
+## Respondendo `201 Created` com `Location`
+
+No REST, o `POST` que cria um recurso deve responder **201** e informar no header `Location` a URL do recurso criado.
+
+```java
+URI location = ServletUriComponentsBuilder.fromCurrentRequest()   // http://localhost:8080/api/unidades
+        .path("/{id}")                                             // + /{id}
+        .buildAndExpand(response.id())                             // {id} -> 1
+        .toUri();                                                  // http://localhost:8080/api/unidades/1
+return ResponseEntity.created(location).body(response);           // 201 + Location + corpo
+```
+
+### Cuidados
+
+- O `.path(...)` **concatena** o texto ao caminho atual, sem pôr a barra sozinho. `.path("{id}")` gera `/api/unidades1`.
+- No teste, confira o **valor** do header, não só se ele existe:
+  ```java
+  .andExpect(header().string("Location", endsWith("/api/unidades/1")))
+  ```
+
+---
+
+## Documentação da API com OpenAPI (springdoc)
+
+A dependência `springdoc-openapi-starter-webmvc-ui` lê os controllers e gera, sem configuração extra:
+
+| URL | O que é |
+|---|---|
+| `/swagger-ui.html` | Página interativa para ver e testar os endpoints |
+| `/v3/api-docs` | A especificação OpenAPI em JSON, útil para gerar clientes ou importar no Postman e no Insomnia |
+
+A classe `config/OpenApiConfig.java` define título, versão e descrição exibidos na página (um `@Bean` do tipo `OpenAPI`).
+
+### Cuidados
+
+- Em produção, desligue a UI e a especificação com `springdoc.swagger-ui.enabled=false` e `springdoc.api-docs.enabled=false` no perfil `prod` (issue #36).
+- As anotações `@Operation`, `@ApiResponse` e `@Schema` enriquecem a documentação (descrições, exemplos), mas são opcionais.
+
+---
+
+## Testes: unidade × fatia web
+
+| | `UnidadeServiceTest` | `UnidadeControllerTest` |
+|---|---|---|
+| Tipo | Teste de unidade, sem Spring | Teste de fatia web (`@WebMvcTest`) |
+| Sobe | Nada: só a classe testada | Só a camada web: controller, validação e `@RestControllerAdvice` |
+| Dependências | `@Mock` do Mockito (`@ExtendWith(MockitoExtension.class)`) | `@MockitoBean`: um mock colocado no contexto do Spring |
+| Testa | Regras e mapeamento do service | Rota, status HTTP, JSON, validação e headers |
+| Velocidade | Milissegundos | Rápido: não sobe banco nem a aplicação inteira |
+
+### Mockito em uma frase cada
+
+- `when(repository.save(any())).thenAnswer(inv -> inv.getArgument(0))`: "quando chamarem `save`, devolva o mesmo objeto recebido".
+- `verify(repository).save(any(Unidade.class))`: confere que o método foi chamado.
+- `any()`: aceita qualquer argumento.
+
+### MockMvc
+
+```java
+mvc.perform(post("/api/unidades").contentType(MediaType.APPLICATION_JSON).content(json))
+   .andExpect(status().isCreated())
+   .andExpect(jsonPath("$.id").value(1))
+   .andExpect(jsonPath("$.campos[*].campo", containsInAnyOrder("uf", "cep")));
+```
+
+- `jsonPath("$.campo")` navega no JSON da resposta. `$.campos[*].campo` pega o campo `campo` de cada item da lista.
+- Os matchers do Hamcrest (`endsWith`, `containsInAnyOrder`...) deixam as verificações precisas.
+
+### Cuidados
+
+- `@WebMvcTest` **não** carrega service nem repository de verdade. Tudo o que o controller usa precisa de um `@MockitoBean`.
+- Testes com banco real (repositories e migrations) ficam para o Testcontainers (issue #32).

@@ -4,7 +4,7 @@ Documento vivo de escopo, decisões e acompanhamento. Atualize-o sempre que uma 
 
 **Responsável:** você
 **Início:** dezembro/2026
-**Situação atual:** Fase 0 (Preparação) em andamento
+**Situação atual:** Fase 1 (Unidades e equipe) em andamento. Fase 0 concluída.
  
 ---
 
@@ -115,7 +115,7 @@ Usuario(cliente) 1 ── N Agendamento
 | # | Decisão | Justificativa | Situação |
 |---|---|---|---|
 | D01 | Suporte a múltiplas unidades desde o início | Evita refatoração grande depois | **Confirmada** |
-| D02 | Código em inglês, documentação e mensagens ao usuário em português | Padrão comum em projetos Java; facilita o uso com bibliotecas | **Confirmada**  |
+| D02 | Código em inglês, documentação e mensagens ao usuário em português | Padrão comum em projetos Java; facilita o uso com bibliotecas | Substituída por D23 |
 | D03 | Java 25 e Spring Boot 4.x | Versões LTS e atuais; confirmar no start.spring.io na Fase 0 | **Confirmada** |
 | D04 | Gradle com Kotlin DSL | Padrão atual do ecossistema Spring | Substituída por D15 |
 | D05 | PostgreSQL como banco principal, com Docker | Mais próximo de produção que H2 | **Confirmada**  |
@@ -136,6 +136,8 @@ Usuario(cliente) 1 ── N Agendamento
 | D20 | PostgreSQL 18 via `../docker-compose.yml`, credenciais por variável de ambiente com padrão local | Ambiente reproduzível sem senha fixa no código de produção | Substituída por D21 |
 | D21 | Credenciais sem valor padrão em arquivos versionados: `.env` gerado por `scripts/setup-env.sh` com senhas aleatórias; aplicação usa um usuário com privilégio mínimo (dono só do schema `meubarbeiro`); banco publicado só em `127.0.0.1` | Repositório público; reduz o impacto de vazamentos, bugs e injeção de SQL; mesmo modelo usado em produção | **Confirmada** |
 | D22 | Sem perfil padrão do Spring: `dev` ativado pelo `./gradlew bootRun`/`test` (ou pela IDE); o `.jar` sem `SPRING_PROFILES_ACTIVE` não sobe | Evita que produção suba como dev, com `create-drop` | **Confirmada** |
+| D23 | Código em português (classes, métodos, campos, pacotes de domínio e rotas da API, ex.: `Unidade`, `criar`, `/api/unidades`), assim como documentação e mensagens ao usuário. Nomes de branch continuam em inglês (seção 8) | O domínio é brasileiro e o projeto é de aprendizado: os nomes ficam iguais aos do documento (Unidade, Barbeiro, Agendamento) e às regras de negócio. Termos técnicos do framework seguem como são (`Controller`, `Service`, `Request`, `Response`) | **Confirmada** (a parte das branches foi substituída por D24) |
+| D24 | Nomes de branch em português, sem acento, a partir da HU02. Branches já criadas, como `feat/hu01-register-units`, mantêm o nome | Mantém branch, código e documentação no mesmo idioma (D23) | **Confirmada** |
 
 Ao mudar uma decisão, mantenha a linha e marque a nova como D-número seguinte, sem apagar o histórico.
  
@@ -163,10 +165,10 @@ Branch: `build/hu00-postgres-docker`
 - [x] `../docker-compose.yml` com PostgreSQL 18
 - [x] `application.yml` e `application-dev.yml` (trocar o `application.properties` gerado)
 - [x] `.env` gerado por `scripts/setup-env.sh`, usuário da aplicação com privilégio mínimo e banco só em `127.0.0.1` (D21, D22)
-- [ ] Criar as pastas das camadas (seção "Estrutura do projeto" do README)
+- [x] Criar as pastas das camadas (seção "Estrutura do projeto" do README)
 - [x] `docker compose up -d` e `./gradlew bootRun` sobem sem erro e a aplicação conecta ao banco
 - [x] README e este documento versionados no repositório
-- [ ] PR aberto, revisado e mesclado na `main`
+- [x] PR aberto, revisado e mesclado na `main`
 
 ---
 
@@ -176,7 +178,7 @@ Formato: **Como** [ator], **quero** [ação], **para** [benefício].
 
 | ID | História | Fase | Prioridade | Situação |
 |---|---|---|---|---|
-| HU01 | Como administrador da rede, quero cadastrar unidades, para expandir a rede | 1 | Alta | Pendente |
+| HU01 | Como administrador da rede, quero cadastrar unidades, para expandir a rede | 1 | Alta | Em andamento |
 | HU02 | Como administrador da rede, quero cadastrar gerentes para cada unidade, para delegar a gestão | 1 | Alta | Pendente |
 | HU03 | Como gerente, quero cadastrar barbeiros na minha unidade, para montar a equipe | 1 | Alta | Pendente |
 | HU04 | Como gerente, quero cadastrar serviços com duração e preço, para oferecer o catálogo | 2 | Alta | Pendente |
@@ -192,45 +194,48 @@ Formato: **Como** [ator], **quero** [ação], **para** [benefício].
 
 ### Convenção de branches
 
-Padrão, alinhado aos tipos do Conventional Commits e à decisão D02 (código em inglês):
+Padrão, alinhado aos tipos do Conventional Commits. As branches ficam em português, como o código (D23, D24):
 
 ```
-<tipo>/<id-da-história>-<descrição-curta-em-inglês>
+<tipo>/<id-da-história>-<descrição-curta-em-português>
 ```
 
 - **Tipo:** `feat`, `fix`, `test`, `refactor`, `build`, `docs` ou `chore`.
 - **ID:** `hu01`, `hu02` etc., em minúsculas, para ligar a branch ao backlog.
-- **Descrição:** de 2 a 4 palavras, em minúsculas, separadas por hífen, sem acento e sem espaço.
-- Uma branch por história. Se a história for grande, divida (ex.: `feat/hu08-create-appointment-validation`).
+- **Descrição:** de 2 a 4 palavras em português, em minúsculas, separadas por hífen, **sem acento, sem `ç`** e sem espaço (ex.: `servicos`, `cancelar`, `seguranca`).
+- Uma branch por história. Se a história for grande, divida (ex.: `feat/hu08-criar-agendamento-validacao`).
 
 | História | Branch |
 |---|---|
-| HU01 | `feat/hu01-register-units` |
-| HU02 | `feat/hu02-register-unit-managers` |
-| HU03 | `feat/hu03-register-barbers` |
-| HU04 | `feat/hu04-register-services` |
-| HU05 | `feat/hu05-barber-work-schedule` |
-| HU06 | `feat/hu06-barber-time-off` |
-| HU07 | `feat/hu07-available-slots` |
-| HU08 | `feat/hu08-create-appointment` |
-| HU09 | `feat/hu09-cancel-appointment` |
-| HU10 | `feat/hu10-appointment-history` |
-| HU11 | `feat/hu11-appointment-status-update` |
-| HU12 | `feat/hu12-unit-daily-schedule` |
-| HU13 | `feat/hu13-network-summary` |
+| HU01 | `feat/hu01-register-units` (criada antes da D24; mantém o nome) |
+| HU02 | `feat/hu02-cadastrar-gerentes` |
+| HU03 | `feat/hu03-cadastrar-barbeiros` |
+| HU04 | `feat/hu04-cadastrar-servicos` |
+| HU05 | `feat/hu05-expediente-barbeiro` |
+| HU06 | `feat/hu06-folgas-barbeiro` |
+| HU07 | `feat/hu07-horarios-disponiveis` |
+| HU08 | `feat/hu08-criar-agendamento` |
+| HU09 | `feat/hu09-cancelar-agendamento` |
+| HU10 | `feat/hu10-historico-agendamentos` |
+| HU11 | `feat/hu11-status-agendamento` |
+| HU12 | `feat/hu12-agenda-diaria-unidade` |
+| HU13 | `feat/hu13-resumo-rede` |
 
 Branches que não são história:
 
-- `build/hu00-postgres-docker`: Fase 0 (Docker com PostgreSQL)
-- `feat/error-handling`: Fase 4
-- `feat/security-jwt`: Fase 5
-- `fix/hu08-overlapping-appointments`: correção de bug ligado a uma história
-- `test/hu08-rn01-overlap-cases`: testes de uma regra de negócio específica
-- `docs/update-backlog`: ajustes só na documentação
+- `build/hu00-postgres-docker`: Fase 0 (Docker com PostgreSQL), já concluída
+- `feat/tratamento-erros`: Fase 4
+- `build/migracoes-flyway`: Flyway e `ddl-auto: validate` (issue #32)
+- `build/integracao-continua`: pipeline de CI no GitHub Actions (issue #31)
+- `build/perfil-producao`: perfil `prod` (issue #36)
+- `feat/seguranca-jwt`: Fase 5
+- `fix/hu08-agendamentos-sobrepostos`: correção de bug ligado a uma história
+- `test/hu08-rn01-casos-sobreposicao`: testes de uma regra de negócio específica
+- `docs/atualizar-backlog`: ajustes só na documentação
 
 Fluxo:
 
-1. Crie a branch a partir da `main` atualizada: `git switch -c feat/hu01-register-units`.
+1. Crie a branch a partir da `main` atualizada: `git switch -c feat/hu02-cadastrar-gerentes`.
 2. Ao terminar, abra o PR com o título no formato `feat: HU01 cadastrar unidades`.
 3. Depois do merge, marque a história como concluída no backlog e apague a branch.
 
@@ -282,3 +287,6 @@ Uma funcionalidade está pronta quando:
 | 09/12/2026 | Início da Fase 0. Decisões D17 a D20 (ddl-auto inicial, GitHub Flow, perfis de configuração, PostgreSQL via Docker) e checklist da Fase 0 na seção 7. |
 | 16/12/2026 | Confirmadas as decisões D07, D08, D09, D10 e D12 (issues #7, #8, #9, #10 e #12 no GitHub) e D17 a D20, já aplicadas na Fase 0. A adoção do Flyway (D12) segue na issue #32. |
 | 16/12/2026 | Configuração de ambiente segura (D21, substitui D20) e perfil dev sem padrão (D22, substitui D19). Plano em `docs/PLANO_CONFIGURACAO_AMBIENTE.md`. Checklist da Fase 0 atualizado. |
+| 23/12/2026 | Fase 0 concluída (checklist completo, HU00 mesclada no PR #37). HU01 em andamento: `POST /api/unidades` com validação, `ProblemDetail` para erros, Flyway com `V1__create_unidade.sql` e `ddl-auto: validate` (D17, issue #32) e documentação OpenAPI (Swagger UI). |
+| 23/12/2026 | Código em português (D23, substitui D02). Convenções e exemplos do README ajustados. |
+| 23/12/2026 | Branches em português a partir da HU02 (D24). Tabela de branches da seção 8 atualizada. |

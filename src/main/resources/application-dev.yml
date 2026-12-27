@@ -16,9 +16,7 @@ spring:
 
   jpa:
     hibernate:
-      # Fase 0 e início da Fase 1: o Hibernate cria as tabelas a partir das entidades
-      # e apaga tudo ao desligar. Ao adotar o Flyway, trocar para "validate".
-      ddl-auto: create-drop
+      ddl-auto: validate
     show-sql: true
     properties:
       hibernate:

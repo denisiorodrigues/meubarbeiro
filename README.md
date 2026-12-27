@@ -2,7 +2,7 @@
 
 API REST para gestão de uma rede de barbearias com múltiplas unidades: unidades, equipe, serviços, expediente e agendamentos.
 
-> **Status:** Fase 0 (preparação) em andamento. Veja [GESTAO_PROJETO.md](docs/GESTAO_PROJETO.md) para escopo, roadmap e backlog.
+> **Status:** Fase 1 (unidades e equipe) em andamento. Veja [GESTAO_PROJETO.md](docs/GESTAO_PROJETO.md) para escopo, roadmap e backlog.
 
 ## Funcionalidades previstas
 
@@ -20,9 +20,9 @@ API REST para gestão de uma rede de barbearias com múltiplas unidades: unidade
 - Spring Boot 4.x
 - Gradle (Groovy DSL, `build.gradle`)
 - Spring Web MVC, Spring Data JPA e Bean Validation
-- PostgreSQL 18 (Docker), com migrações Flyway a partir da Fase 1
+- PostgreSQL 18 (Docker), com migrações Flyway (`ddl-auto: validate`)
 - Springdoc OpenAPI (Swagger)
-- JUnit 5 e Testcontainers
+- JUnit 5, Mockito e MockMvc (Testcontainers previsto, issue #32)
 - Spring Security com JWT (Fase 5)
 
 ## Pré-requisitos
@@ -91,6 +91,19 @@ Ficam no arquivo `.env`, que é criado pelo `./scripts/setup-env.sh` e **nunca �
 
 Detalhes em [docs/HELP.md](docs/HELP.md) e [docs/PLANO_CONFIGURACAO_AMBIENTE.md](docs/PLANO_CONFIGURACAO_AMBIENTE.md).
 
+## API
+
+Com a aplicação no ar (perfil `dev`):
+
+- **Swagger UI:** http://localhost:8080/swagger-ui.html
+- **Especificação OpenAPI (JSON):** http://localhost:8080/v3/api-docs
+
+| Método | Rota | Descrição | Respostas |
+|---|---|---|---|
+| `POST` | `/api/unidades` | Cadastra uma unidade (HU01). A unidade nasce ativa. | `201` com o corpo e o header `Location`; `400` com a lista de campos inválidos |
+
+Os erros seguem o formato `ProblemDetail` (RFC 9457). Detalhes em [docs/HELP.md](docs/HELP.md#validação-de-entrada-e-tratamento-de-erros).
+
 ## Estrutura do projeto
 
 Arquitetura em camadas (controller → service → repository), o padrão mais usado em APIs Spring Boot no mercado.
@@ -120,7 +133,7 @@ meubarbeiro/
     │   │   ├── service/         # regras de negócio (@Service)
     │   │   ├── repository/      # acesso a dados (Spring Data JPA)
     │   │   ├── entity/          # entidades JPA (@Entity)
-    │   │   ├── enums/           # Role, AppointmentStatus etc.
+    │   │   ├── enums/           # Papel, StatusAgendamento etc.
     │   │   ├── dto/
     │   │   │   ├── request/     # dados de entrada (records com validação)
     │   │   │   └── response/    # dados de saída
@@ -131,7 +144,7 @@ meubarbeiro/
     │       ├── application.yml
     │       ├── application-dev.yml
     │       ├── application-test.yml
-    │       └── db/migration/    # scripts Flyway (V1__create_units.sql ...)
+    │       └── db/migration/    # scripts Flyway (V1__create_unidade.sql ...)
     └── test/
         └── java/br/com/meubarbeiro/meubarbeiro/
             ├── controller/      # testes de API (@WebMvcTest)
@@ -154,22 +167,22 @@ meubarbeiro/
 ### Exemplo: nomes de arquivos de uma funcionalidade
 
 ```
-controller/UnitController.java
-service/UnitService.java
-repository/UnitRepository.java
-entity/Unit.java
-dto/request/UnitRequest.java
-dto/response/UnitResponse.java
-mapper/UnitMapper.java
-exception/ResourceNotFoundException.java
+controller/UnidadeController.java
+service/UnidadeService.java
+repository/UnidadeRepository.java
+entity/Unidade.java
+dto/request/UnidadeRequest.java
+dto/response/UnidadeResponse.java
+mapper/UnidadeMapper.java
+exception/RecursoNaoEncontradoException.java
 ```
 
 ## Convenções
 
-- **Código** (classes, métodos, campos, endpoints): inglês.
+- **Código** (classes, métodos, campos, endpoints): português, com termos técnicos do framework como estão (`UnidadeController`, `UnidadeRequest`). Decisão D23.
 - **Documentação, mensagens de erro e textos para o usuário**: português.
-- **Commits:** [Conventional Commits](https://www.conventionalcommits.org/pt-br/), por exemplo `feat(unit): cria entidade Unit`.
-- **Branches:** `<tipo>/<id-da-história>-<descrição-em-inglês>`, por exemplo `feat/hu01-register-units`. Lista completa na seção 8 do [GESTAO_PROJETO.md](docs/GESTAO_PROJETO.md).
+- **Commits:** [Conventional Commits](https://www.conventionalcommits.org/pt-br/), por exemplo `feat(unidade): cria entidade Unidade`.
+- **Branches:** em português, sem acento (D24): `<tipo>/<id-da-história>-<descrição-em-português>`, por exemplo `feat/hu02-cadastrar-gerentes`. Lista completa na seção 8 do [GESTAO_PROJETO.md](docs/GESTAO_PROJETO.md).
 - **Fluxo:** a `main` é protegida e só recebe mudanças por Pull Request.
 - **Datas e horas:** sempre em UTC na persistência e na API, com fuso `America/Fortaleza` tratado na apresentação.
 
