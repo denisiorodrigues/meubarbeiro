@@ -59,8 +59,8 @@ class UnidadeControllerTest {
                 "Centro", "Fortaleza", "CE", "60000000", "+5585999999999", true));
 
         mvc.perform(post("/api/unidades")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(JSON_VALIDO))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(JSON_VALIDO))
                 .andExpect(status().isCreated())
                 .andExpect(header().string("Location", endsWith("/api/unidades/1")))
                 .andExpect(jsonPath("$.id").value(1))
@@ -70,26 +70,26 @@ class UnidadeControllerTest {
     @Test
     void corpoVazioRetorna400ComCampos() throws Exception {
         mvc.perform(post("/api/unidades")
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content("{}"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.campos").isNotEmpty());
     }
 
     @Test
     void ufComTamanhoErradoRetorna400() throws Exception {
-       String jsonComUfInvalido = JSON_VALIDO.replace("\"CE\"", "\"CEA\"");
-       mvc.perform(post("/api/unidades").contentType(MediaType.APPLICATION_JSON).content(jsonComUfInvalido))
-               .andExpect(status().isBadRequest())
-               .andExpect(jsonPath("$.campos[*].campo", containsInAnyOrder("uf")));
+        String jsonComUfInvalido = JSON_VALIDO.replace("\"CE\"", "\"CEA\"");
+        mvc.perform(post("/api/unidades").contentType(MediaType.APPLICATION_JSON).content(jsonComUfInvalido))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.campos[*].campo", containsInAnyOrder("uf")));
     }
 
     @Test
     void cepForaDoFormatoRetorna400() throws Exception {
         String jsonComCepInvalido = JSON_VALIDO.replace("\"60000000\"", "\"6000\"");
         mvc.perform(post("/api/unidades")
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content(jsonComCepInvalido))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(jsonComCepInvalido))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.campos[*].campo", containsInAnyOrder("cep")));
     }
@@ -100,16 +100,17 @@ class UnidadeControllerTest {
                 .replace("\"60000000\"", "\"6000\"");
 
         mvc.perform(post("/api/unidades")
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content(jsonComCepEUfInvalidos))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(jsonComCepEUfInvalidos))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.campos[*].campo", containsInAnyOrder("uf", "cep")));
     }
 
     @Test
     void buscarPorIdRetorna200() throws Exception {
-        when(service.buscar(1L)).thenReturn(new UnidadeResponse(1L, "Unidade Centro", "Rua A", "100", "Sala 2", "Centro",
-                "Fortaleza", "CE", "60000000", "+5585999999999", true));
+        when(service.buscar(1L))
+                .thenReturn(new UnidadeResponse(1L, "Unidade Centro", "Rua A", "100", "Sala 2", "Centro",
+                        "Fortaleza", "CE", "60000000", "+5585999999999", true));
 
         mvc.perform(get("/api/unidades/1"))
                 .andExpect(status().isOk())
@@ -130,7 +131,7 @@ class UnidadeControllerTest {
         Page<UnidadeResponse> pagina = new PageImpl<>(List.of(
                 new UnidadeResponse(1L, "Centro", "R1", "1", null, "B1", "C1", "CE", "60000000", "111", true),
                 new UnidadeResponse(2L, "Norte", "R2", "2", null, "B2", "C2", "CE", "60000001", "222", true)));
-        
+
         when(service.listar(any(Pageable.class))).thenReturn(pagina);
 
         mvc.perform(get("/api/unidades"))
@@ -147,8 +148,8 @@ class UnidadeControllerTest {
                 "Aldeota", "Fortaleza", "CE", "60000001", "+5585998887777", true));
 
         mvc.perform(put("/api/unidades/1")
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content(JSON_VALIDO))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(JSON_VALIDO))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(1))
                 .andExpect(jsonPath("$.nome").value("Unidade Atualizada"));
@@ -156,11 +157,12 @@ class UnidadeControllerTest {
 
     @Test
     void atualizarInexistenteRetorna404() throws Exception {
-        when(service.atualizar(any(Long.class), any())).thenThrow(new RecursoNaoEncontradoException("Unidade 99 não encontrada"));
+        when(service.atualizar(any(Long.class), any()))
+                .thenThrow(new RecursoNaoEncontradoException("Unidade 99 não encontrada"));
 
         mvc.perform(put("/api/unidades/99")
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content(JSON_VALIDO))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(JSON_VALIDO))
                 .andExpect(status().isNotFound());
     }
 
@@ -171,17 +173,55 @@ class UnidadeControllerTest {
     }
 
     /**
-     * (Imports: static ...MockMvcRequestBuilders.patch e static org.mockito.Mockito.doThrow.) 
-     * Detalhe pra fixar: como desativar é void, o padrão when(...).thenReturn(...) não serve — 
-     * pra mockar o lançamento de um void, usa-se doThrow(...).when(service).desativar(1L)
+     * (Imports: static ...MockMvcRequestBuilders.patch e static
+     * org.mockito.Mockito.doThrow.)
+     * Detalhe pra fixar: como desativar é void, o padrão when(...).thenReturn(...)
+     * não serve —
+     * pra mockar o lançamento de um void, usa-se
+     * doThrow(...).when(service).desativar(1L)
      */
     @Test
     void desativarComAgendamentoRetorna409() throws Exception {
-        
+
         doThrow(new RegraDeNegocioException("RN12."))
                 .when(service).desativar(1L);
 
         mvc.perform(patch("/api/unidades/1/desativar"))
                 .andExpect(status().isConflict());
+    }
+
+    @Test
+    void ufMinusculaRetorna400() throws Exception {
+        String jsonComUfInvalido = JSON_VALIDO.replace("\"CE\"", "\"ce\"");
+        mvc.perform(post("/api/unidades").contentType(MediaType.APPLICATION_JSON).content(jsonComUfInvalido))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.campos[*].campo", containsInAnyOrder("uf")));
+    }
+
+    @Test
+    void ufComNumeroRetorna400() throws Exception {
+        String jsonComUfInvalido = JSON_VALIDO.replace("\"CE\"", "\"C1\"");
+        mvc.perform(post("/api/unidades").contentType(MediaType.APPLICATION_JSON).content(jsonComUfInvalido))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.campos[*].campo", containsInAnyOrder("uf")));
+    }
+
+    @Test
+    void telefoneComLetrasRetorna400() throws Exception {
+        String jsonComTelefoneInvalido = JSON_VALIDO.replace("\"+5585999999999\"", "\"+55859abcde\"");
+        mvc.perform(post("/api/unidades")
+                    .contentType(MediaType.APPLICATION_JSON).content(jsonComTelefoneInvalido))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.campos[*].campo", containsInAnyOrder("telefone")));
+    }
+
+    @Test
+    void telefoneSemCodigoInternacionalRetorna400() throws Exception {
+        String jsonComTelefoneInvalido = JSON_VALIDO.replace("\"+5585999999999\"", "\"85999999999\"");
+        mvc.perform(post("/api/unidades")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(jsonComTelefoneInvalido))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.campos[*].campo", containsInAnyOrder("telefone")));
     }
 }
