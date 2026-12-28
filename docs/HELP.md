@@ -138,12 +138,127 @@ git commit
 git commit --amend -m "fix: mensagem corrigida"
 ```
 
+Para abrir o PR depois dos commits, siga o [Fluxo de Pull Request](#fluxo-de-pull-request).
+
 ### Boas práticas
 
 - Um commit, uma intenção. Se precisar de "e" na descrição, provavelmente são dois commits.
 - Prefira o tipo mais específico: mudança no `../build.gradle` é `build`, não `feat` nem `chore`.
 - Use `Closes #N` no rodapé (ou na descrição do PR) para fechar a issue automaticamente no merge.
 - Com squash merge, o **título do PR** vira o commit na `main`, então ele também deve seguir a convenção.
+
+---
+
+## Fluxo de Pull Request
+
+Toda mudança entra na `main` por Pull Request (PR) com squash merge (D18). Este é o passo a passo do dia a dia; os detalhes e o caminho pelo site do GitHub estão no [guia-pr.md](guia-pr.md).
+
+```
+main atualizada → branch → commits → testes → push → PR → revisão → squash merge → limpeza
+```
+
+### 1. Criar a branch
+
+```bash
+git switch main && git pull
+git switch -c feat/hu02-cadastrar-gerentes
+```
+
+O nome segue `<tipo>/<id-da-história>-<descrição>`, em português e sem acento (D24). A lista está na seção 8 do [GESTAO_PROJETO.md](GESTAO_PROJETO.md).
+
+### 2. Fazer os commits
+
+Siga a convenção da seção [Conventional Commits](#conventional-commits).
+
+```bash
+git status                  # confira o que mudou
+git add <arquivos>
+git commit -m "feat: cadastrar gerente de unidade"
+```
+
+### 3. Conferir antes de enviar
+
+```bash
+docker compose up -d            # os testes usam o banco local e o Testcontainers
+./gradlew test
+git fetch origin
+git log --oneline HEAD..origin/main   # o que a main tem e a branch não
+git log --oneline origin/main..HEAD   # os commits que vão entrar no PR
+```
+
+Se o primeiro `git log` listar commits, traga-os com `git merge origin/main` e rode os testes de novo. Ainda não há CI (issue #31), então os testes só rodam se você os executar.
+
+### 4. Enviar a branch
+
+```bash
+git push -u origin HEAD     # HEAD = a branch atual; depois basta git push
+```
+
+### 5. Escrever a descrição
+
+Escreva em `docs/pr.md`. O arquivo está no `.gitignore`: é só um rascunho local, reescrito a cada PR. Modelo:
+
+```markdown
+## Resumo
+O que muda e por quê, em uma ou duas frases.
+
+## Mudanças
+- `arquivo ou parte do sistema`: o que mudou.
+
+## Como testar
+- `./gradlew test`
+- Passos manuais, se houver.
+
+## Issues relacionadas
+Closes #18
+Refs #32
+```
+
+| Texto | Efeito no merge |
+|---|---|
+| `Closes #18` | Fecha a issue. Use só se o PR a conclui por inteiro |
+| `Refs #32` | Só cria a referência; a issue continua aberta |
+
+### 6. Abrir o PR
+
+```bash
+gh pr create --base main \
+    --title "feat: HU02 cadastrar gerentes" \
+    --body-file docs/pr.md
+```
+
+Com squash merge, o **título do PR** vira o commit na `main`. Confira o prefixo: no PR #39, `feat:` saiu como `eat:` e ficou assim no histórico.
+
+### 7. Revisar e corrigir
+
+```bash
+gh pr diff                  # mudanças no terminal
+gh pr view --web            # abre o PR no navegador
+```
+
+Para corrigir algo, faça um novo commit e `git push` na mesma branch: o PR se atualiza sozinho. Para mudar o título ou a descrição:
+
+```bash
+gh pr edit --title "feat: novo título" --body-file docs/pr.md
+```
+
+### 8. Fazer o merge e limpar
+
+```bash
+gh pr merge --squash --delete-branch   # mescla e apaga a branch remota e a local
+git switch main && git pull
+```
+
+Depois, marque a história como **Concluída** no `GESTAO_PROJETO.md`, em um próximo PR de documentação, e confira as issues e o quadro do projeto.
+
+### Checklist
+
+- [ ] A branch está atualizada com a `main`
+- [ ] Os testes passam
+- [ ] Não há segredos nem arquivos indevidos no `gh pr diff`
+- [ ] O título segue a convenção e está sem erro de digitação
+- [ ] `Closes` aparece só nas issues concluídas por este PR
+- [ ] A definição de pronto foi atendida (seção 9 do `GESTAO_PROJETO.md`)
 
 ---
 
