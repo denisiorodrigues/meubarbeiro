@@ -179,14 +179,13 @@ git commit -m "feat: cadastrar gerente de unidade"
 ### 3. Conferir antes de enviar
 
 ```bash
-docker compose up -d            # os testes usam o banco local e o Testcontainers
-./gradlew test
+./gradlew test                  # só precisa do Docker aberto (Testcontainers)
 git fetch origin
 git log --oneline HEAD..origin/main   # o que a main tem e a branch não
 git log --oneline origin/main..HEAD   # os commits que vão entrar no PR
 ```
 
-Se o primeiro `git log` listar commits, traga-os com `git merge origin/main` e rode os testes de novo. Ainda não há CI (issue #31), então os testes só rodam se você os executar.
+Se o primeiro `git log` listar commits, traga-os com `git merge origin/main` e rode os testes de novo. O CI (GitHub Actions) também compila e roda os testes em cada PR para a `main`, mas rodar antes na sua máquina mostra o erro mais cedo.
 
 ### 4. Enviar a branch
 
