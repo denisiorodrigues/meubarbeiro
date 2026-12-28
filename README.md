@@ -1,4 +1,5 @@
 # Meu Barbeiro API
+[![CI](https://github.com/denisiorodrigues/meubarbeiro/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/denisiorodrigues/meubarbeiro/actions/workflows/ci.yml)
 
 API REST para gestão de uma rede de barbearias com múltiplas unidades: unidades, equipe, serviços, expediente e agendamentos.
 
@@ -43,7 +44,7 @@ docker compose up -d
 # 3. executar a aplicação (o Gradle ativa o perfil dev)
 ./gradlew bootRun
 
-# 4. executar os testes (precisam do banco no ar)
+# 4. executar os testes (só precisam do Docker aberto)
 ./gradlew test
 
 # parar o banco (os dados ficam no volume)
