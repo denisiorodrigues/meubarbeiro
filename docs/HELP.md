@@ -138,12 +138,127 @@ git commit
 git commit --amend -m "fix: mensagem corrigida"
 ```
 
+Para abrir o PR depois dos commits, siga o [Fluxo de Pull Request](#fluxo-de-pull-request).
+
 ### Boas práticas
 
 - Um commit, uma intenção. Se precisar de "e" na descrição, provavelmente são dois commits.
 - Prefira o tipo mais específico: mudança no `../build.gradle` é `build`, não `feat` nem `chore`.
 - Use `Closes #N` no rodapé (ou na descrição do PR) para fechar a issue automaticamente no merge.
 - Com squash merge, o **título do PR** vira o commit na `main`, então ele também deve seguir a convenção.
+
+---
+
+## Fluxo de Pull Request
+
+Toda mudança entra na `main` por Pull Request (PR) com squash merge (D18). Este é o passo a passo do dia a dia; os detalhes e o caminho pelo site do GitHub estão no [guia-pr.md](guia-pr.md).
+
+```
+main atualizada → branch → commits → testes → push → PR → revisão → squash merge → limpeza
+```
+
+### 1. Criar a branch
+
+```bash
+git switch main && git pull
+git switch -c feat/hu02-cadastrar-gerentes
+```
+
+O nome segue `<tipo>/<id-da-história>-<descrição>`, em português e sem acento (D24). A lista está na seção 8 do [GESTAO_PROJETO.md](GESTAO_PROJETO.md).
+
+### 2. Fazer os commits
+
+Siga a convenção da seção [Conventional Commits](#conventional-commits).
+
+```bash
+git status                  # confira o que mudou
+git add <arquivos>
+git commit -m "feat: cadastrar gerente de unidade"
+```
+
+### 3. Conferir antes de enviar
+
+```bash
+docker compose up -d            # os testes usam o banco local e o Testcontainers
+./gradlew test
+git fetch origin
+git log --oneline HEAD..origin/main   # o que a main tem e a branch não
+git log --oneline origin/main..HEAD   # os commits que vão entrar no PR
+```
+
+Se o primeiro `git log` listar commits, traga-os com `git merge origin/main` e rode os testes de novo. Ainda não há CI (issue #31), então os testes só rodam se você os executar.
+
+### 4. Enviar a branch
+
+```bash
+git push -u origin HEAD     # HEAD = a branch atual; depois basta git push
+```
+
+### 5. Escrever a descrição
+
+Escreva em `docs/pr.md`. O arquivo está no `.gitignore`: é só um rascunho local, reescrito a cada PR. Modelo:
+
+```markdown
+## Resumo
+O que muda e por quê, em uma ou duas frases.
+
+## Mudanças
+- `arquivo ou parte do sistema`: o que mudou.
+
+## Como testar
+- `./gradlew test`
+- Passos manuais, se houver.
+
+## Issues relacionadas
+Closes #18
+Refs #32
+```
+
+| Texto | Efeito no merge |
+|---|---|
+| `Closes #18` | Fecha a issue. Use só se o PR a conclui por inteiro |
+| `Refs #32` | Só cria a referência; a issue continua aberta |
+
+### 6. Abrir o PR
+
+```bash
+gh pr create --base main \
+    --title "feat: HU02 cadastrar gerentes" \
+    --body-file docs/pr.md
+```
+
+Com squash merge, o **título do PR** vira o commit na `main`. Confira o prefixo: no PR #39, `feat:` saiu como `eat:` e ficou assim no histórico.
+
+### 7. Revisar e corrigir
+
+```bash
+gh pr diff                  # mudanças no terminal
+gh pr view --web            # abre o PR no navegador
+```
+
+Para corrigir algo, faça um novo commit e `git push` na mesma branch: o PR se atualiza sozinho. Para mudar o título ou a descrição:
+
+```bash
+gh pr edit --title "feat: novo título" --body-file docs/pr.md
+```
+
+### 8. Fazer o merge e limpar
+
+```bash
+gh pr merge --squash --delete-branch   # mescla e apaga a branch remota e a local
+git switch main && git pull
+```
+
+Depois, marque a história como **Concluída** no `GESTAO_PROJETO.md`, em um próximo PR de documentação, e confira as issues e o quadro do projeto.
+
+### Checklist
+
+- [ ] A branch está atualizada com a `main`
+- [ ] Os testes passam
+- [ ] Não há segredos nem arquivos indevidos no `gh pr diff`
+- [ ] O título segue a convenção e está sem erro de digitação
+- [ ] `Closes` aparece só nas issues concluídas por este PR
+- [ ] A definição de pronto foi atendida (seção 9 do `GESTAO_PROJETO.md`)
 
 ---
 
@@ -333,7 +448,7 @@ POST /api/unidades  { "uf": "SPX", "cep": "123" }
 MethodArgumentNotValidException       →  o controller nem chega a executar
         │
         ▼
-@RestControllerAdvice                 →  procura um @ExceptionHandler para essa exceção
+@RestControllerAdvice                 →  GlobalExceptionHandler trata essa exceção
         │
         ▼
 400 Bad Request (ProblemDetail)       →  resposta padronizada com a lista de campos
@@ -347,28 +462,39 @@ MethodArgumentNotValidException       →  o controller nem chega a executar
 | `MethodArgumentNotValidException` | É **exatamente** o que o `@Valid` lança quando a validação de um `@RequestBody` falha. |
 | `BindingResult` | Vem dentro da exceção (`ex.getBindingResult()`) e carrega a lista de cada campo que falhou e sua mensagem. É daí que os campos são extraídos. |
 | `@RestControllerAdvice` | Classe que "escuta" as exceções de **todos** os controllers, num lugar só (`exception/GlobalExceptionHandler.java`). |
-| `@ExceptionHandler(MethodArgumentNotValidException.class)` | "Quando essa exceção específica subir de qualquer controller, chame este método." |
+| `ResponseEntityExceptionHandler` | Classe do Spring que já trata os erros do próprio MVC (validação, JSON malformado, 405, 415...). O `GlobalExceptionHandler` a estende e sobrescreve só o que quer personalizar. |
+| `@ExceptionHandler(RegraDeNegocioException.class)` | "Quando essa exceção específica subir de qualquer controller, chame este método." Usado para as exceções **do projeto**. |
 | `ProblemDetail` | Formato padrão de erro HTTP (RFC 9457), já incluso no Spring. |
 
 ### Exemplo
 
 ```java
 @RestControllerAdvice
-public class GlobalExceptionHandler {
+public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     public record CampoInvalido(String campo, String mensagem) {}
 
-    @ExceptionHandler(MethodArgumentNotValidException.class)   // sem esta linha, o método nunca é chamado
-    public ProblemDetail tratarValidacao(MethodArgumentNotValidException ex) {
+    @Override   // erro do Spring MVC: sobrescreve o método da classe mãe
+    protected ResponseEntity<Object> handleMethodArgumentNotValid(
+            MethodArgumentNotValidException ex, HttpHeaders headers,
+            HttpStatusCode status, WebRequest request) {
+
         List<CampoInvalido> campos = ex.getBindingResult().getFieldErrors().stream()
                 .map(e -> new CampoInvalido(e.getField(), e.getDefaultMessage()))
                 .toList();
 
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+        ProblemDetail body = ProblemDetail.forStatusAndDetail(
                 HttpStatus.BAD_REQUEST, "Um ou mais campos são inválidos");
-        problem.setTitle("Dados inválidos");
-        problem.setProperty("campos", campos);
-        return problem;
+        body.setTitle("Dados inválidos");
+        body.setProperty("campos", campos);
+        return handleExceptionInternal(ex, body, headers, status, request);
+    }
+
+    @ExceptionHandler(RegraDeNegocioException.class)   // exceção do projeto
+    public ProblemDetail tratarRegraDeNegocio(RegraDeNegocioException ex) {
+        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+        problemDetail.setTitle("Conflito com regra de negócio");
+        return problemDetail;
     }
 }
 ```
@@ -388,15 +514,25 @@ public class GlobalExceptionHandler {
   "instance": "/api/unidades",
   "campos": [
     { "campo": "uf",  "mensagem": "deve ter exatamente 2 letras maiúsculas" },
-    { "campo": "cep", "mensagem": "deve conter 8 digitos" }
+    { "campo": "cep", "mensagem": "deve conter 8 dígitos" }
   ]
 }
 ```
 
+### Exceções do projeto
+
+| Exceção | Status | Quando |
+|---|---|---|
+| `RecursoNaoEncontradoException` | `404 Not Found` | O id não existe |
+| `RegraDeNegocioException` | `409 Conflict` | O pedido é válido, mas uma regra impede (ex.: RN12) |
+
+As duas estendem `RuntimeException`. Por isso não exigem `try/catch`, e o `@Transactional` desfaz a transação (rollback) quando elas são lançadas.
+
 ### Cuidados
 
-- **Sem o `@ExceptionHandler` em cima do método**, o `@RestControllerAdvice` não sabe que ele existe. O Spring responde com o 400 padrão, sem a lista `campos`.
-- `@Valid` em **parâmetros simples** (`@PathVariable`, `@RequestParam` com `@Min`, `@NotBlank`...) lança outra exceção (`HandlerMethodValidationException`), que precisa de um handler próprio.
+- **Sem o `@ExceptionHandler` em cima do método**, o `@RestControllerAdvice` não sabe que ele existe, e a exceção do projeto vira um erro 500.
+- Para uma exceção que o `ResponseEntityExceptionHandler` já trata, **sobrescreva o método** em vez de criar outro `@ExceptionHandler`. Dois métodos para a mesma exceção impedem a aplicação de subir (*Ambiguous @ExceptionHandler*).
+- `@Valid` em **parâmetros simples** (`@PathVariable`, `@RequestParam` com `@Min`, `@NotBlank`...) lança outra exceção (`HandlerMethodValidationException`). A classe mãe já responde 400, mas sem a lista `campos`: para incluí-la, sobrescreva `handleHandlerMethodValidationException`.
 - Escreva as mensagens das anotações em português (D23): elas vão direto para o cliente da API.
 
 ---
@@ -482,6 +618,77 @@ return ResponseEntity.created(location).body(response);           // 201 + Locat
 
 ---
 
+## Paginação com `Pageable` e `Page`
+
+Listar tudo de uma vez fica lento quando a tabela cresce. Com paginação, a API devolve um pedaço por vez.
+
+```java
+// controller: valores usados quando o cliente não informa nada
+@GetMapping
+public Page<UnidadeResponse> listar(@PageableDefault(size = 3, sort = "nome") Pageable pageable) {
+    return service.listar(pageable);
+}
+
+// service: findAll(pageable) já vem do JpaRepository; map converte cada item
+return repository.findAll(pageable).map(mapper::paraResponse);
+```
+
+O cliente controla pela URL: `GET /api/unidades?page=0&size=10&sort=nome,desc`.
+
+### Cuidados
+
+- A primeira página é a **0**, não a 1.
+- As unidades vêm dentro de `content`, junto com os dados da paginação. No teste: `jsonPath("$.content[0].nome")`.
+- Defina sempre uma ordenação. Sem ela, o banco não garante a ordem, e um item pode se repetir ou sumir entre as páginas.
+
+---
+
+## Atualizando sem `save()`: dirty checking
+
+No `UnidadeService.atualizar`, não há chamada ao `repository.save(...)`, e mesmo assim o banco é atualizado:
+
+```java
+@Transactional
+public UnidadeResponse atualizar(Long id, UnidadeRequest unidadeRequest) {
+    Unidade unidade = buscarEntidade(id);          // entidade gerenciada pelo Hibernate
+    mapper.atualizar(unidade, unidadeRequest);     // muda o objeto em memória
+    return mapper.paraResponse(unidade);           // no commit, o Hibernate gera o UPDATE
+}
+```
+
+Uma entidade buscada dentro da transação fica **gerenciada**: o Hibernate guarda o estado original, compara no commit e grava a diferença. O `desativar` funciona do mesmo jeito.
+
+### Cuidados
+
+- Sem `@Transactional` no método, a entidade deixa de ser gerenciada depois da busca, e a mudança **não** é salva.
+- Um objeto criado com `new` não é gerenciado. Para inserir, o `save()` continua necessário.
+- O teste com mock só confere o objeto em memória. Quem prova que o `UPDATE` chegou ao banco é o `UnidadeIntegrationTest`.
+
+---
+
+## Interface como ponto de extensão: `AgendamentoGateway`
+
+A RN12 proíbe desativar uma unidade com agendamentos futuros, mas Agendamento só existirá na Fase 3. O service depende de uma **interface**, e não de quem a implementa:
+
+```java
+public interface AgendamentoGateway {
+    boolean existeAgendamentoParaUnidade(Long unidadeId);
+}
+
+@Component   // provisório: sempre responde que não há agendamentos
+public class AgendamentoGatewayProvisorio implements AgendamentoGateway { ... }
+```
+
+- **Vantagem:** a regra já está escrita e testada no `UnidadeService`. Na Fase 3, só a implementação muda.
+- **No teste**, um `@Mock AgendamentoGateway` simula os dois casos (com e sem agendamento).
+
+### Cuidados
+
+- Até a Fase 3, a API **sempre permite** desativar.
+- Ao criar a implementação real, remova a provisória. Com dois `@Component` para a mesma interface, o Spring não sabe qual injetar e a aplicação não sobe.
+
+---
+
 ## Documentação da API com OpenAPI (springdoc)
 
 A dependência `springdoc-openapi-starter-webmvc-ui` lê os controllers e gera, sem configuração extra:
@@ -531,4 +738,32 @@ mvc.perform(post("/api/unidades").contentType(MediaType.APPLICATION_JSON).conten
 ### Cuidados
 
 - `@WebMvcTest` **não** carrega service nem repository de verdade. Tudo o que o controller usa precisa de um `@MockitoBean`.
-- Testes com banco real (repositories e migrations) ficam para o Testcontainers (issue #32).
+- Um método `void` não aceita `when(...).thenReturn(...)`. Para simular uma exceção nele: `doThrow(new RegraDeNegocioException("RN12.")).when(service).desativar(1L)`.
+
+---
+
+## Teste de integração com Testcontainers
+
+O `UnidadeIntegrationTest` sobe a **aplicação inteira** com um PostgreSQL de verdade, criado em um container só para o teste e descartado no fim.
+
+```java
+@SpringBootTest            // sobe o contexto completo
+@AutoConfigureMockMvc      // permite chamar a API com o MockMvc
+@Testcontainers            // liga e desliga os containers
+class UnidadeIntegrationTest {
+
+    @Container
+    @ServiceConnection     // aponta o datasource para o container
+    static PostgreSQLContainer postgreSQLContainer = new PostgreSQLContainer("postgres:18-alpine");
+}
+```
+
+- O Flyway roda sobre um banco vazio, então o teste também confere as migrações.
+- O fluxo testado é `POST → GET → PUT → GET`: o último `GET` prova que a atualização foi gravada.
+- O campo é `static` para que um único container sirva a todos os testes da classe.
+
+### Cuidados
+
+- O **Docker precisa estar rodando**. A primeira execução demora mais, porque baixa a imagem.
+- É mais lento que os outros tipos. Use para fluxos importantes e deixe os detalhes de validação no `@WebMvcTest`.
+- Use a mesma versão do PostgreSQL do `docker-compose.yml`.
