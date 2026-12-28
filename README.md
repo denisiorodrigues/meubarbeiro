@@ -189,7 +189,7 @@ exception/RecursoNaoEncontradoException.java
 - **Commits:** [Conventional Commits](https://www.conventionalcommits.org/pt-br/), por exemplo `feat(unidade): cria entidade Unidade`.
 - **Branches:** em português, sem acento (D24): `<tipo>/<id-da-história>-<descrição-em-português>`, por exemplo `feat/hu02-cadastrar-gerentes`. Lista completa na seção 8 do [GESTAO_PROJETO.md](docs/GESTAO_PROJETO.md).
 - **Fluxo:** a `main` é protegida e só recebe mudanças por Pull Request.
-- **Datas e horas:** sempre em UTC na persistência e na API, com fuso `America/Fortaleza` tratado na apresentação.
+- **Datas e horas:** instantes (agendamentos, bloqueios) sempre em UTC na persistência e na API. O expediente fica na hora local da unidade, com o fuso guardado na Unidade (D31).
 
 ## Documentação
 

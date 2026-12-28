@@ -143,6 +143,7 @@ Usuario(cliente) 1 ── N Agendamento
 | D28 | Uma unidade pode ter vários gerentes, sem indicar um principal. Cada gerente pertence a uma única unidade | Segue a relação `Unidade 1 ── N Usuario` da seção 4 e facilita turnos, férias e troca de gerente | **Confirmada** |
 | D29 | Unidade inativa não recebe novos gerentes: o service responde 409. Gerentes já vinculados continuam na unidade quando ela é desativada | Evita vincular alguém por engano a uma unidade fechada. A chave estrangeira só garante que a unidade existe, não que está ativa | **Confirmada** (ampliada por D30) |
 | D30 | Ninguém pode ser cadastrado em uma unidade inativa, seja gerente ou barbeiro, nem transferido para ela: o service responde 409. Amplia a D29, que tratava só de gerentes | Uma unidade fechada não deve ganhar equipe nova; a mesma regra para todos evita exceções, e bloquear a transferência impede contornar a regra | **Confirmada** |
+| D31 | Cada Unidade guarda seu fuso (nome IANA, ex.: `America/Fortaleza`). Expediente usa dia da semana e hora locais da unidade. Agendamento e Bloqueio são instantes, em UTC no banco e na API. A data na consulta de horários livres é a data local da unidade | O expediente é uma regra do relógio da loja: em UTC, o dia da semana poderia mudar e o horário de verão deslocaria a agenda. O fuso por unidade permite abrir lojas em outros estados | **Confirmada** |
 
 Ao mudar uma decisão, mantenha a linha e marque a nova como D-número seguinte, sem apagar o histórico.
  
@@ -298,3 +299,4 @@ Uma funcionalidade está pronta quando:
 | 27/12/2026 | HU01 concluída (PR #39): listar com paginação, buscar, atualizar e desativar unidades, com a RN12 verificada por um `AgendamentoGateway` provisório até a Fase 3, e teste de integração com Testcontainers. |
 | 27/12/2026 | Regras do cadastro de gerentes (HU02): senha só na Fase 5 (D26), email único na rede (D27), vários gerentes por unidade (D28) e unidade inativa não recebe gerente (D29). |
 | 27/12/2026 | Unidade inativa não recebe cadastro novo nem transferência, de gerente ou de barbeiro (D30, amplia D29). Critério incluído na HU03 (issue #19). |
+| 27/12/2026 | Fuso horário guardado por unidade; expediente em hora local e instantes em UTC (D30). Convenção do README ajustada. |
