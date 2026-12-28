@@ -1,0 +1,29 @@
+name: CI
+#Quando rodar (push ou pull request)
+on:
+  pull_request:
+    branches: [ main ]
+  push:
+    branches: [ main ]
+#O que ele pode fazer
+permissions:
+  contents: read
+
+jobs:
+  #Onde rodar
+  build:
+    runs-on: ubuntu-latest
+    #O que fazer
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@v7
+
+      - name: Configurar o Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: gradle
+
+      - name: Compilar e testar
+        run: ./gradlew build 
