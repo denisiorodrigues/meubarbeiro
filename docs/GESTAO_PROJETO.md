@@ -141,7 +141,8 @@ Usuario(cliente) 1 ── N Agendamento
 | D26 | A HU02 cadastra gerentes sem senha. A coluna `senha` (hash) entra na Fase 5, por uma nova migração Flyway, e os gerentes já cadastrados definem então a primeira senha | Sem login (D06), a senha não teria uso agora, e guardá-la seria um risco sem benefício | **Confirmada** |
 | D27 | Email de `Usuario` único em toda a rede, para todos os papéis, gravado em minúsculas. O service verifica antes e responde 409; o banco garante com `UNIQUE` | Cada email identifica uma só conta, o que simplifica o login na Fase 5. A restrição no banco cobre cadastros simultâneos | **Confirmada** |
 | D28 | Uma unidade pode ter vários gerentes, sem indicar um principal. Cada gerente pertence a uma única unidade | Segue a relação `Unidade 1 ── N Usuario` da seção 4 e facilita turnos, férias e troca de gerente | **Confirmada** |
-| D29 | Unidade inativa não recebe novos gerentes: o service responde 409. Gerentes já vinculados continuam na unidade quando ela é desativada | Evita vincular alguém por engano a uma unidade fechada. A chave estrangeira só garante que a unidade existe, não que está ativa | **Confirmada** |
+| D29 | Unidade inativa não recebe novos gerentes: o service responde 409. Gerentes já vinculados continuam na unidade quando ela é desativada | Evita vincular alguém por engano a uma unidade fechada. A chave estrangeira só garante que a unidade existe, não que está ativa | **Confirmada** (ampliada por D30) |
+| D30 | Ninguém pode ser cadastrado em uma unidade inativa, seja gerente ou barbeiro, nem transferido para ela: o service responde 409. Amplia a D29, que tratava só de gerentes | Uma unidade fechada não deve ganhar equipe nova; a mesma regra para todos evita exceções, e bloquear a transferência impede contornar a regra | **Confirmada** |
 
 Ao mudar uma decisão, mantenha a linha e marque a nova como D-número seguinte, sem apagar o histórico.
  
@@ -296,3 +297,4 @@ Uma funcionalidade está pronta quando:
 | 23/12/2026 | Branches em português a partir da HU02 (D24). Tabela de branches da seção 8 atualizada. |
 | 27/12/2026 | HU01 concluída (PR #39): listar com paginação, buscar, atualizar e desativar unidades, com a RN12 verificada por um `AgendamentoGateway` provisório até a Fase 3, e teste de integração com Testcontainers. |
 | 27/12/2026 | Regras do cadastro de gerentes (HU02): senha só na Fase 5 (D26), email único na rede (D27), vários gerentes por unidade (D28) e unidade inativa não recebe gerente (D29). |
+| 27/12/2026 | Unidade inativa não recebe cadastro novo nem transferência, de gerente ou de barbeiro (D30, amplia D29). Critério incluído na HU03 (issue #19). |
