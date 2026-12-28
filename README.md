@@ -22,13 +22,13 @@ API REST para gestão de uma rede de barbearias com múltiplas unidades: unidade
 - Spring Web MVC, Spring Data JPA e Bean Validation
 - PostgreSQL 18 (Docker), com migrações Flyway (`ddl-auto: validate`)
 - Springdoc OpenAPI (Swagger)
-- JUnit 5, Mockito e MockMvc (Testcontainers previsto, issue #32)
+- JUnit 5, Mockito, MockMvc e Testcontainers
 - Spring Security com JWT (Fase 5)
 
 ## Pré-requisitos
 
 - JDK 25
-- Docker com Docker Compose
+- Docker com Docker Compose (também usado pelo Testcontainers nos testes)
 - `openssl` (para gerar as senhas locais)
 
 ## Como executar
@@ -101,6 +101,10 @@ Com a aplicação no ar (perfil `dev`):
 | Método | Rota | Descrição | Respostas |
 |---|---|---|---|
 | `POST` | `/api/unidades` | Cadastra uma unidade (HU01). A unidade nasce ativa. | `201` com o corpo e o header `Location`; `400` com a lista de campos inválidos |
+| `GET` | `/api/unidades` | Lista as unidades com paginação (`page`, `size`, `sort`). Padrão: 3 por página, por nome. | `200` |
+| `GET` | `/api/unidades/{id}` | Busca uma unidade por id. | `200`; `404` se não existir |
+| `PUT` | `/api/unidades/{id}` | Atualiza os dados de uma unidade. | `200`; `400` com a lista de campos inválidos; `404` se não existir |
+| `PATCH` | `/api/unidades/{id}/desativar` | Desativa uma unidade (RN12, com verificação provisória até a Fase 3). | `204`; `404` se não existir; `409` se houver agendamento futuro |
 
 Os erros seguem o formato `ProblemDetail` (RFC 9457). Detalhes em [docs/HELP.md](docs/HELP.md#validação-de-entrada-e-tratamento-de-erros).
 
@@ -149,7 +153,8 @@ meubarbeiro/
         └── java/br/com/meubarbeiro/meubarbeiro/
             ├── controller/      # testes de API (@WebMvcTest)
             ├── service/         # testes unitários das regras de negócio
-            └── repository/      # testes com banco real (Testcontainers)
+            ├── exception/       # testes do tratamento global de erros
+            └── integration/     # aplicação completa com banco real (Testcontainers)
 ```
 
 ### Responsabilidade de cada camada

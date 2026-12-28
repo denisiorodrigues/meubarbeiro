@@ -60,7 +60,7 @@ Observação: "Gerente de unidade" e "Administrador da rede" são papéis de aut
 | Entidade | Campos principais | Observações |
 |---|---|---|
 | **Unidade** | id, nome, logradouro, número, bairro, cidade, UF, CEP, telefone, ativa | Raiz da estrutura de dados. Quase tudo pertence a uma unidade. |
-| **Usuario** | id, nome, email, telefone, senha (hash), papel, unidade (opcional) | Papéis: `CLIENTE`, `BARBEIRO`, `GERENTE_UNIDADE`, `ADMIN_REDE`. `unidade` é obrigatória só para `GERENTE_UNIDADE`. |
+| **Usuario** | id, nome, email, telefone, senha (hash), papel, unidade (opcional) | Papéis: `CLIENTE`, `BARBEIRO`, `GERENTE_UNIDADE`, `ADMIN_REDE`. `unidade` é obrigatória só para `GERENTE_UNIDADE`. `email` é único na rede (D27); `senha` só entra na Fase 5 (D26). |
 | **Barbeiro** | id, usuario (1:1), unidade, biografia, ativo | Perfil profissional de um usuário com papel `BARBEIRO`. |
 | **Servico** | id, unidade, nome, descrição, duração (minutos), preço, ativo | Cada unidade tem seu próprio catálogo e preços. |
 | **Expediente** | id, barbeiro, dia da semana, hora de início, hora de fim | Define quando o barbeiro atende. Pode haver mais de um bloco por dia. |
@@ -138,6 +138,10 @@ Usuario(cliente) 1 ── N Agendamento
 | D22 | Sem perfil padrão do Spring: `dev` ativado pelo `./gradlew bootRun`/`test` (ou pela IDE); o `.jar` sem `SPRING_PROFILES_ACTIVE` não sobe | Evita que produção suba como dev, com `create-drop` | **Confirmada** |
 | D23 | Código em português (classes, métodos, campos, pacotes de domínio e rotas da API, ex.: `Unidade`, `criar`, `/api/unidades`), assim como documentação e mensagens ao usuário. Nomes de branch continuam em inglês (seção 8) | O domínio é brasileiro e o projeto é de aprendizado: os nomes ficam iguais aos do documento (Unidade, Barbeiro, Agendamento) e às regras de negócio. Termos técnicos do framework seguem como são (`Controller`, `Service`, `Request`, `Response`) | **Confirmada** (a parte das branches foi substituída por D24) |
 | D24 | Nomes de branch em português, sem acento, a partir da HU02. Branches já criadas, como `feat/hu01-register-units`, mantêm o nome | Mantém branch, código e documentação no mesmo idioma (D23) | **Confirmada** |
+| D26 | A HU02 cadastra gerentes sem senha. A coluna `senha` (hash) entra na Fase 5, por uma nova migração Flyway, e os gerentes já cadastrados definem então a primeira senha | Sem login (D06), a senha não teria uso agora, e guardá-la seria um risco sem benefício | **Confirmada** |
+| D27 | Email de `Usuario` único em toda a rede, para todos os papéis, gravado em minúsculas. O service verifica antes e responde 409; o banco garante com `UNIQUE` | Cada email identifica uma só conta, o que simplifica o login na Fase 5. A restrição no banco cobre cadastros simultâneos | **Confirmada** |
+| D28 | Uma unidade pode ter vários gerentes, sem indicar um principal. Cada gerente pertence a uma única unidade | Segue a relação `Unidade 1 ── N Usuario` da seção 4 e facilita turnos, férias e troca de gerente | **Confirmada** |
+| D29 | Unidade inativa não recebe novos gerentes: o service responde 409. Gerentes já vinculados continuam na unidade quando ela é desativada | Evita vincular alguém por engano a uma unidade fechada. A chave estrangeira só garante que a unidade existe, não que está ativa | **Confirmada** |
 
 Ao mudar uma decisão, mantenha a linha e marque a nova como D-número seguinte, sem apagar o histórico.
  
@@ -178,7 +182,7 @@ Formato: **Como** [ator], **quero** [ação], **para** [benefício].
 
 | ID | História | Fase | Prioridade | Situação |
 |---|---|---|---|---|
-| HU01 | Como administrador da rede, quero cadastrar unidades, para expandir a rede | 1 | Alta | Em andamento |
+| HU01 | Como administrador da rede, quero cadastrar unidades, para expandir a rede | 1 | Alta | Concluída |
 | HU02 | Como administrador da rede, quero cadastrar gerentes para cada unidade, para delegar a gestão | 1 | Alta | Pendente |
 | HU03 | Como gerente, quero cadastrar barbeiros na minha unidade, para montar a equipe | 1 | Alta | Pendente |
 | HU04 | Como gerente, quero cadastrar serviços com duração e preço, para oferecer o catálogo | 2 | Alta | Pendente |
@@ -290,3 +294,5 @@ Uma funcionalidade está pronta quando:
 | 23/12/2026 | Fase 0 concluída (checklist completo, HU00 mesclada no PR #37). HU01 em andamento: `POST /api/unidades` com validação, `ProblemDetail` para erros, Flyway com `V1__create_unidade.sql` e `ddl-auto: validate` (D17, issue #32) e documentação OpenAPI (Swagger UI). |
 | 23/12/2026 | Código em português (D23, substitui D02). Convenções e exemplos do README ajustados. |
 | 23/12/2026 | Branches em português a partir da HU02 (D24). Tabela de branches da seção 8 atualizada. |
+| 27/12/2026 | HU01 concluída (PR #39): listar com paginação, buscar, atualizar e desativar unidades, com a RN12 verificada por um `AgendamentoGateway` provisório até a Fase 3, e teste de integração com Testcontainers. |
+| 27/12/2026 | Regras do cadastro de gerentes (HU02): senha só na Fase 5 (D26), email único na rede (D27), vários gerentes por unidade (D28) e unidade inativa não recebe gerente (D29). |
