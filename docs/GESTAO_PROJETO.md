@@ -299,4 +299,5 @@ Uma funcionalidade está pronta quando:
 | 27/12/2026 | HU01 concluída (PR #39): listar com paginação, buscar, atualizar e desativar unidades, com a RN12 verificada por um `AgendamentoGateway` provisório até a Fase 3, e teste de integração com Testcontainers. |
 | 27/12/2026 | Regras do cadastro de gerentes (HU02): senha só na Fase 5 (D26), email único na rede (D27), vários gerentes por unidade (D28) e unidade inativa não recebe gerente (D29). |
 | 27/12/2026 | Unidade inativa não recebe cadastro novo nem transferência, de gerente ou de barbeiro (D30, amplia D29). Critério incluído na HU03 (issue #19). |
-| 27/12/2026 | Fuso horário guardado por unidade; expediente em hora local e instantes em UTC (D30). Convenção do README ajustada. |
+| 27/12/2026 | Fuso horário guardado por unidade; expediente em hora local e instantes em UTC (D31). Convenção do README ajustada. |
+| 28/12/2026 | README e HELP atualizados: os testes só precisam do Docker aberto (Testcontainers) e o CI roda em cada PR (issue #31, PR #41). Corrigida a referência à D31 neste histórico. |
