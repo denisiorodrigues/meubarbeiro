@@ -60,12 +60,23 @@ Observação: "Gerente de unidade" e "Administrador da rede" são papéis de aut
 | Entidade | Campos principais | Observações |
 |---|---|---|
 | **Unidade** | id, nome, logradouro, número, bairro, cidade, UF, CEP, telefone, ativa | Raiz da estrutura de dados. Quase tudo pertence a uma unidade. |
-| **Usuario** | id, nome, email, telefone, senha (hash), papel, unidade (opcional) | Papéis: `CLIENTE`, `BARBEIRO`, `GERENTE_UNIDADE`, `ADMIN_REDE`. `unidade` é obrigatória só para `GERENTE_UNIDADE`. `email` é único na rede (D27); `senha` só entra na Fase 5 (D26). |
+| **Usuario** | id, nome, email, telefone, senha (hash), papel, unidade (opcional) | Cada usuário tem um papel (ver "Papéis do usuário" abaixo). `email` é único na rede (D27); `senha` só entra na Fase 5 (D26). |
 | **Barbeiro** | id, usuario (1:1), unidade, biografia, ativo | Perfil profissional de um usuário com papel `BARBEIRO`. |
 | **Servico** | id, unidade, nome, descrição, duração (minutos), preço, ativo | Cada unidade tem seu próprio catálogo e preços. |
 | **Expediente** | id, barbeiro, dia da semana, hora de início, hora de fim | Define quando o barbeiro atende. Pode haver mais de um bloco por dia. |
 | **Bloqueio** | id, barbeiro, início, fim, motivo | Folgas, férias e compromissos pontuais. |
 | **Agendamento** | id, cliente, barbeiro, unidade, serviço, início, fim, status, preço cobrado, observação, criado em | `unidade` é gravada no momento da criação para facilitar relatórios. Status: `AGENDADO`, `CONCLUIDO`, `CANCELADO`, `NAO_COMPARECEU`. |
+
+### Papéis do usuário
+
+Valores do campo `papel` de **Usuario**. O que cada perfil pode fazer está na seção 3.
+
+| Papel | Perfil | Campo `unidade` | Acesso aos dados |
+|---|---|---|---|
+| `CLIENTE` | Cliente | Não obrigatório | Só os próprios agendamentos (RN15) |
+| `BARBEIRO` | Barbeiro | Não obrigatório: a unidade fica em **Barbeiro** (RN09) | A própria agenda |
+| `GERENTE_UNIDADE` | Gerente de unidade | Obrigatório | Só a própria unidade (RN13) |
+| `ADMIN_REDE` | Administrador da rede | Não obrigatório | Todas as unidades (RN14) |
 
 ### Relacionamentos
 
@@ -185,7 +196,7 @@ Formato: **Como** [ator], **quero** [ação], **para** [benefício].
 | ID | História | Fase | Prioridade | Situação |
 |---|---|---|---|---|
 | HU01 | Como administrador da rede, quero cadastrar unidades, para expandir a rede | 1 | Alta | Concluída |
-| HU02 | Como administrador da rede, quero cadastrar gerentes para cada unidade, para delegar a gestão | 1 | Alta | Pendente |
+| HU02 | Como administrador da rede, quero cadastrar gerentes para cada unidade, para delegar a gestão | 1 | Alta | Em andamento |
 | HU03 | Como gerente, quero cadastrar barbeiros na minha unidade, para montar a equipe | 1 | Alta | Pendente |
 | HU04 | Como gerente, quero cadastrar serviços com duração e preço, para oferecer o catálogo | 2 | Alta | Pendente |
 | HU05 | Como barbeiro, quero definir meu expediente semanal, para que os clientes saibam quando posso atender | 2 | Alta | Pendente |
@@ -301,3 +312,4 @@ Uma funcionalidade está pronta quando:
 | 27/12/2026 | Unidade inativa não recebe cadastro novo nem transferência, de gerente ou de barbeiro (D30, amplia D29). Critério incluído na HU03 (issue #19). |
 | 27/12/2026 | Fuso horário guardado por unidade; expediente em hora local e instantes em UTC (D31). Convenção do README ajustada. |
 | 28/12/2026 | README e HELP atualizados: os testes só precisam do Docker aberto (Testcontainers) e o CI roda em cada PR (issue #31, PR #41). Corrigida a referência à D31 neste histórico. |
+| 28/12/2026 | Papéis do usuário separados em uma tabela própria na seção 4, sem mudança de regra. HU02 em andamento. |
