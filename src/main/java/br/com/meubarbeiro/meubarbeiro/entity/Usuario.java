@@ -1,5 +1,7 @@
 package br.com.meubarbeiro.meubarbeiro.entity;
 
+import java.util.Locale;
+
 import br.com.meubarbeiro.meubarbeiro.enums.Papel;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -46,7 +48,7 @@ public class Usuario {
     public Usuario(String nome, String email, String telefone, Papel papel, Unidade unidade) {
         this.validarPapelGerente(papel, unidade);
         this.nome = nome;
-        this.email = email;
+        this.email = normalizarEmail(email);
         this.telefone = telefone;
         this.papel = papel;
         this.unidade = unidade;
@@ -70,7 +72,7 @@ public class Usuario {
     }
 
     public void setEmail(String email) {
-        this.email = email;
+        this.email = normalizarEmail(email);
     }
 
     public String getTelefone() {
@@ -101,5 +103,9 @@ public class Usuario {
         if (papel == Papel.GERENTE_UNIDADE && unidade == null) {
             throw new IllegalArgumentException("Gerente de unidade deve estar associado a uma unidade");
         }
+    }
+
+    private String normalizarEmail(String email) {
+        return email.toLowerCase(Locale.ROOT);
     }
 }
