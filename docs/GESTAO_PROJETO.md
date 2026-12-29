@@ -149,12 +149,13 @@ Usuario(cliente) 1 ── N Agendamento
 | D22 | Sem perfil padrão do Spring: `dev` ativado pelo `./gradlew bootRun`/`test` (ou pela IDE); o `.jar` sem `SPRING_PROFILES_ACTIVE` não sobe | Evita que produção suba como dev, com `create-drop` | **Confirmada** |
 | D23 | Código em português (classes, métodos, campos, pacotes de domínio e rotas da API, ex.: `Unidade`, `criar`, `/api/unidades`), assim como documentação e mensagens ao usuário. Nomes de branch continuam em inglês (seção 8) | O domínio é brasileiro e o projeto é de aprendizado: os nomes ficam iguais aos do documento (Unidade, Barbeiro, Agendamento) e às regras de negócio. Termos técnicos do framework seguem como são (`Controller`, `Service`, `Request`, `Response`) | **Confirmada** (a parte das branches foi substituída por D24) |
 | D24 | Nomes de branch em português, sem acento, a partir da HU02. Branches já criadas, como `feat/hu01-register-units`, mantêm o nome | Mantém branch, código e documentação no mesmo idioma (D23) | **Confirmada** |
-| D26 | A HU02 cadastra gerentes sem senha. A coluna `senha` (hash) entra na Fase 5, por uma nova migração Flyway, e os gerentes já cadastrados definem então a primeira senha | Sem login (D06), a senha não teria uso agora, e guardá-la seria um risco sem benefício | **Confirmada** |
+| D26 | A HU02 cadastra gerentes sem senha. A coluna `senha` (hash) entra na Fase 5, por uma nova migração Flyway, e os gerentes já cadastrados definem então a primeira senha | Sem login (D06), a senha não teria uso agora, e guardá-la seria um risco sem benefício | **Confirmada** (ampliada por D32) |
 | D27 | Email de `Usuario` único em toda a rede, para todos os papéis, gravado em minúsculas. O service verifica antes e responde 409; o banco garante com `UNIQUE` | Cada email identifica uma só conta, o que simplifica o login na Fase 5. A restrição no banco cobre cadastros simultâneos | **Confirmada** |
 | D28 | Uma unidade pode ter vários gerentes, sem indicar um principal. Cada gerente pertence a uma única unidade | Segue a relação `Unidade 1 ── N Usuario` da seção 4 e facilita turnos, férias e troca de gerente | **Confirmada** |
 | D29 | Unidade inativa não recebe novos gerentes: o service responde 409. Gerentes já vinculados continuam na unidade quando ela é desativada | Evita vincular alguém por engano a uma unidade fechada. A chave estrangeira só garante que a unidade existe, não que está ativa | **Confirmada** (ampliada por D30) |
 | D30 | Ninguém pode ser cadastrado em uma unidade inativa, seja gerente ou barbeiro, nem transferido para ela: o service responde 409. Amplia a D29, que tratava só de gerentes | Uma unidade fechada não deve ganhar equipe nova; a mesma regra para todos evita exceções, e bloquear a transferência impede contornar a regra | **Confirmada** |
 | D31 | Cada Unidade guarda seu fuso (nome IANA, ex.: `America/Fortaleza`). Expediente usa dia da semana e hora locais da unidade. Agendamento e Bloqueio são instantes, em UTC no banco e na API. A data na consulta de horários livres é a data local da unidade | O expediente é uma regra do relógio da loja: em UTC, o dia da semana poderia mudar e o horário de verão deslocaria a agenda. O fuso por unidade permite abrir lojas em outros estados | **Confirmada** |
+| D32 | Clientes também são cadastrados sem senha até a Fase 5 (HU14). Quem já estiver cadastrado sem senha, de qualquer papel, define a primeira senha pela HU16. Amplia a D26, que tratava só de gerentes | Os agendamentos (Fase 3) precisam de clientes antes de existir login (D06). A mesma regra para todos evita guardar senhas sem uso | **Confirmada** |
 
 Ao mudar uma decisão, mantenha a linha e marque a nova como D-número seguinte, sem apagar o histórico.
  
@@ -208,6 +209,21 @@ Formato: **Como** [ator], **quero** [ação], **para** [benefício].
 | HU11 | Como barbeiro, quero marcar um atendimento como concluído ou não comparecido, para manter o histórico correto | 3 | Alta | Pendente |
 | HU12 | Como gerente, quero ver a agenda da unidade por dia, para organizar a operação | 3 | Média | Pendente |
 | HU13 | Como administrador, quero ver um resumo consolidado de todas as unidades, para acompanhar a rede | 6 | Baixa | Pendente |
+| HU14 | Como cliente, quero criar minha conta, para poder agendar | 3 | Alta | Pendente |
+| HU15 | Como usuário, quero entrar com email e senha, para acessar o sistema conforme o meu papel | 5 | Alta | Pendente |
+| HU16 | Como usuário já cadastrado sem senha, quero definir minha primeira senha, para acessar o sistema | 5 | Alta | Pendente |
+
+A HU14 cria a conta sem senha, como na HU02, e vem antes da HU08: não há agendamento sem cliente (D08). A senha entra na Fase 5, com a HU15 e a HU16.
+
+### Tarefas técnicas
+
+Não são histórias de usuário, mas fazem parte das fases do roadmap.
+
+| Tarefa | Fase | Issue | Situação |
+|---|---|---|---|
+| Tratamento global de erros e validação | 4 | #33 | Pendente |
+| Segurança com Spring Security e JWT (base da HU15 e da HU16) | 5 | #34 | Pendente |
+| Configurar perfil de produção (`application-prod.yml`) | 5 | #36 | Pendente |
 
 ### Convenção de branches
 
@@ -237,6 +253,9 @@ Padrão, alinhado aos tipos do Conventional Commits. As branches ficam em portug
 | HU11 | `feat/hu11-status-agendamento` |
 | HU12 | `feat/hu12-agenda-diaria-unidade` |
 | HU13 | `feat/hu13-resumo-rede` |
+| HU14 | `feat/hu14-cadastrar-cliente` |
+| HU15 | `feat/hu15-login` |
+| HU16 | `feat/hu16-primeira-senha` |
 
 Branches que não são história:
 
@@ -313,3 +332,5 @@ Uma funcionalidade está pronta quando:
 | 27/12/2026 | Fuso horário guardado por unidade; expediente em hora local e instantes em UTC (D31). Convenção do README ajustada. |
 | 28/12/2026 | README e HELP atualizados: os testes só precisam do Docker aberto (Testcontainers) e o CI roda em cada PR (issue #31, PR #41). Corrigida a referência à D31 neste histórico. |
 | 28/12/2026 | Papéis do usuário separados em uma tabela própria na seção 4, sem mudança de regra. HU02 em andamento. |
+| 29/12/2026 | Backlog com as histórias de conta e acesso: HU14 (conta do cliente, Fase 3), HU15 (login) e HU16 (primeira senha), ambas na Fase 5. Tabela de tarefas técnicas das Fases 4 e 5 na seção 8. |
+| 29/12/2026 | Clientes cadastrados sem senha até a Fase 5 (D32, amplia D26). |
