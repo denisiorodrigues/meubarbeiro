@@ -1,5 +1,6 @@
 package br.com.meubarbeiro.meubarbeiro.service;
 
+import br.com.meubarbeiro.meubarbeiro.enums.Papel;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -42,5 +43,13 @@ public class GerenteService {
         Usuario gerente = gerenteMapper.paraEntidade(request, unidade);
         gerente = usuarioRepository.save(gerente);
         return gerenteMapper.paraResponse(gerente);
+    }
+
+    @Transactional(readOnly = true)
+    public GerenteResponse buscar(Long id, Long unidadeId) {
+        Usuario usuario = usuarioRepository.findByIdAndPapelAndUnidadeId(id, Papel.GERENTE_UNIDADE, unidadeId)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Gerente não econtrado"));
+
+        return gerenteMapper.paraResponse(usuario);
     }
 }

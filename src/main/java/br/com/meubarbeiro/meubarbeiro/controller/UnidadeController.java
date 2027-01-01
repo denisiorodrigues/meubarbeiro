@@ -54,6 +54,6 @@ public class UnidadeController {
     @PatchMapping("/{id}/desativar")
     public ResponseEntity<Void> desativar(@PathVariable Long id) {
         service.desativar(id);
-        return ResponseEntity.noContent().build();
+        return ResponseEntity.noContent().build()   ;
     }
 }
